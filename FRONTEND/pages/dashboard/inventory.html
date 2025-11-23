@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory Table</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    *:not(input):not(textarea) { caret-color: transparent; }
+    body { background-color: #f8f9fa; }
+    .table-container {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      max-height: 70vh;
+      overflow-y: auto;
+      overflow-x: auto;
+      padding: 16px;
+    }
+    thead th {
+      background-color: #007bff;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+    tbody tr:hover { background-color: #f1f5ff; }
+    .action-btn { border: none; padding: 6px 10px; border-radius: 8px; color: #fff; font-size: 1rem; margin: 0 3px; transition: all 0.2s ease; }
+    .barcode-btn { background-color: #6c757d; }
+    .barcode-btn:hover { background-color: #5a6268; }
+    .edit-btn { background-color: #0d6efd; }
+    .edit-btn:hover { background-color: #0b5ed7; }
+    .delete-btn { background-color: #dc3545; }
+    .delete-btn:hover { background-color: #bb2d3b; }
+    /* Toast styling */
+    .toast-container.top-center {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1055;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="my-4">
+    <div class="table-container">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="m-0">Inventory Items</h3>
+        <div>
+            <button class="btn btn-success me-2" data-bs-toggle="modal" data-bs-target="#itemModal" onclick="openAddModal()">
+              <i class="bi bi-plus-circle me-1"></i> Add Item
+            </button>
+
+            <button class="btn btn-secondary me-2" onclick="openLogsModal()">
+              <i class="bi bi-journal-text me-1"></i> View Logs
+            </button>
+
+            <button class="btn btn-info" onclick="downloadCSV()">
+              <i class="bi bi-download me-1"></i> Download
+            </button>
+
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle text-center">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Status</th>
+              <th>Item Name</th>
+              <th>Brand</th>
+              <th>Dosage</th>
+              <th>Category</th>
+              <th>Quantity</th>
+              <th>Expiration</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container top-center" id="toastContainer">
+    <div id="liveToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+      <div class="d-flex">
+        <div class="toast-body" id="toastMessage">Action successful!</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Add/Edit -->
+  <div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="modalTitle">Add Item</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="itemForm" novalidate>
+            <div class="mb-2">
+              <label class="form-label">Item ID <span class="text-danger">*</span></label>
+              <input type="text" id="itemId" class="form-control" required>
+              <div class="invalid-feedback">Item ID is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Item Name <span class="text-danger">*</span></label>
+              <input type="text" id="itemName" class="form-control" required>
+              <div class="invalid-feedback">Item name is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Brand <span class="text-danger">*</span></label>
+              <input type="text" id="itemBrand" class="form-control" required>
+              <div class="invalid-feedback">Brand is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Dosage</label>
+              <input type="text" id="itemDosage" class="form-control">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Description <span class="text-danger">*</span></label>
+              <textarea id="itemDesc" class="form-control" rows="2" required></textarea>
+              <div class="invalid-feedback">Description is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Category <span class="text-danger">*</span></label>
+              <input type="text" id="itemCategory" class="form-control" required>
+              <div class="invalid-feedback">Category is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Quantity <span class="text-danger">*</span></label>
+              <input type="number" id="itemQuantity" class="form-control" min="0" required>
+              <div class="invalid-feedback">Quantity is required.</div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Expiration Date (Optional)</label>
+              <input type="date" id="itemExpiration" class="form-control">
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary" id="saveItemBtn" onclick="saveItem()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logs Modal -->
+  <div class="modal fade" id="logsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title">Inventory Logs</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <table class="table table-bordered table-hover text-center align-middle">
+            <thead class="table-dark">
+              <tr>
+                <th>ID</th>
+                <th>Item Name</th>
+                <th>Timestamp (PH)</th>
+                <th>Brand</th>
+                <th>Action</th>
+                <th>Remaining Stock</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- JsBarcode CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <!-- Axios CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.4.0/dist/axios.min.js"></script>
+
+<script>
+/*
+  NOTES:
+  - Endpoints used:
+    GET    /api/inventory/items
+    POST   /api/inventory/items/add
+    PUT    /api/inventory/items/update/:id
+    DELETE /api/inventory/items/delete/:id
+    PUT    /api/inventory/items/stock/:id   (body: { change })
+    GET    /api/inventory/logs
+*/
+
+const API_BASE = "https://trimex-clinic-production.up.railway.app";
+const loggedUser = JSON.parse(localStorage.getItem("userInfo"));
+
+
+let items = [];      // populated from server
+let editMode = false;
+let editingItemId = null;
+let originalQuantity = 0;
+
+// -------------------- Helper: fetch & render --------------------
+async function fetchItems() {
+  try {
+    const res = await axios.get(`${API_BASE}/api/inventory/items`);
+    items = res.data || [];
+    renderTable();
+  } catch (err) {
+    console.error("Fetch items error:", err);
+    showToast("Failed to load items from server", "danger");
+  }
+}
+
+function getStatus(quantity) {
+  if (quantity === 0) return '<span class="badge bg-danger">Out of Stock</span>';
+  if (quantity < 50) return '<span class="badge bg-warning text-dark">Low Stock</span>';
+  return '<span class="badge bg-success">Available</span>';
+}
+
+function renderTable() {
+  const tableBody = document.getElementById("tableBody");
+  tableBody.innerHTML = "";
+  items.forEach((item) => {
+    tableBody.innerHTML += `
+      <tr>
+        <td>${item.item_id}</td>
+        <td>${getStatus(Number(item.stock_qty || 0))}</td>
+        <td>${escapeHtml(item.item_name)}</td>
+        <td>${escapeHtml(item.item_brand)}</td>
+        <td>${item.item_dosage || "—"}</td>
+        <td>${escapeHtml(item.item_category)}</td>
+        <td>${Number(item.stock_qty || 0)}</td>
+        <td>${item.item_expiration || "—"}</td>
+        <td>
+          <button class="action-btn barcode-btn" title="Generate Barcode" onclick="generateBarcode('${item.item_id}')">
+            <i class="bi bi-upc"></i>
+          </button>
+
+          <button class="action-btn edit-btn" title="Edit Item" onclick="openEditModal('${item.item_id}')">
+            <i class="bi bi-pencil-square"></i>
+          </button>
+
+          ${loggedUser?.acc_role === "user" ? "" : `
+            <button class="action-btn delete-btn" title="Delete Item" onclick="deleteItem('${item.item_id}')">
+              <i class="bi bi-trash"></i>
+            </button>
+          `}
+        </td>
+
+      </tr>`;
+  });
+}
+
+// small helper to avoid XSS when inserting strings into innerHTML
+function escapeHtml(unsafe) {
+  if (unsafe === null || unsafe === undefined) return "";
+  return unsafe
+    .toString()
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+// -------------------- Modal handlers --------------------
+function openAddModal() {
+  editMode = false;
+  editingItemId = null;
+  document.getElementById("modalTitle").innerText = "Add Item";
+  document.getElementById("itemForm").reset();
+  document.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
+  document.getElementById("itemId").value = "";
+  document.getElementById("itemId").readOnly = false;
+  // show modal
+
+}
+
+function openEditModal(id) {
+  editMode = true;
+  editingItemId = id;
+  const item = items.find(i => i.item_id === id);
+  if (!item) return showToast("Item not found locally", "danger");
+  document.getElementById("modalTitle").innerText = "Edit Item";
+  document.getElementById("itemId").value = item.item_id;
+  document.getElementById("itemId").readOnly = true;
+  document.getElementById("itemName").value = item.item_name || "";
+  document.getElementById("itemBrand").value = item.item_brand || "";
+  document.getElementById("itemDosage").value = item.item_dosage || "";
+  document.getElementById("itemDesc").value = item.item_desc || "";
+  document.getElementById("itemCategory").value = item.item_category || "";
+  document.getElementById("itemQuantity").value = Number(item.stock_qty || 0);
+  document.getElementById("itemExpiration").value = item.item_expiration || "";
+  originalQuantity = Number(item.stock_qty || 0);
+  new bootstrap.Modal(document.getElementById("itemModal")).show();
+}
+
+// -------------------- Validation & toasts --------------------
+function validateForm() {
+  const requiredFields = ["itemId", "itemName", "itemBrand", "itemDesc", "itemCategory", "itemQuantity"];
+  let isValid = true;
+  requiredFields.forEach(id => {
+    const input = document.getElementById(id);
+    if (!input.value.toString().trim()) {
+      input.classList.add("is-invalid");
+      isValid = false;
+    } else {
+      input.classList.remove("is-invalid");
+    }
+  });
+  return isValid;
+}
+
+function showToast(message, color = "success") {
+  const toastContainer = document.getElementById("toastContainer");
+  const toastEl = document.createElement("div");
+  toastEl.className = `toast align-items-center text-bg-${color} border-0`;
+  toastEl.role = "alert";
+  toastEl.ariaLive = "assertive";
+  toastEl.ariaAtomic = "true";
+  toastEl.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">${escapeHtml(message)}</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+    </div>
+  `;
+  toastContainer.appendChild(toastEl);
+  const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+  toast.show();
+  toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+}
+
+// -------------------- Save / Delete actions (talk to backend) --------------------
+async function saveItem() {
+  if (!validateForm()) return;
+
+  const id = document.getElementById("itemId").value.trim();
+  const payload = {
+    item_id: id,
+    item_name: document.getElementById("itemName").value.trim(),
+    item_brand: document.getElementById("itemBrand").value.trim(),
+    item_dosage: document.getElementById("itemDosage").value.trim(),
+    item_desc: document.getElementById("itemDesc").value.trim(),
+    item_category: document.getElementById("itemCategory").value.trim(),
+    item_expiration: document.getElementById("itemExpiration").value || ""
+  };
+
+  // quantity handling
+  const qtyInput = Number(document.getElementById("itemQuantity").value);
+  const newQty = Number.isFinite(qtyInput) ? qtyInput : 0;
+
+  try {
+    if (editMode && editingItemId) {
+      // 1) update master fields
+      await axios.put(`${API_BASE}/api/inventory/items/update/${encodeURIComponent(editingItemId)}`, payload);
+
+      // 2) if quantity changed, call stock endpoint with change value
+      // compute change = newQty - originalQuantity
+      const change = (Number(newQty) - Number(originalQuantity));
+      if (change !== 0) {
+        await axios.put(`${API_BASE}/api/inventory/items/stock/${encodeURIComponent(editingItemId)}`, { change });
+      }
+
+      showToast("Item updated successfully!", "info");
+    } else {
+      // Adding new item -> send initial_qty
+      payload.initial_qty = newQty;
+      await axios.post(`${API_BASE}/api/inventory/items/add`, payload);
+      showToast("Item added successfully!", "success");
+    }
+
+    // refresh and close modal
+    await fetchItems();
+    bootstrap.Modal.getInstance(document.getElementById("itemModal")).hide();
+    
+  } catch (err) {
+    console.error("Save item error:", err?.response?.data || err);
+    const msg = err?.response?.data?.error || "Failed to save item";
+    showToast(msg, "danger");
+  }
+}
+
+async function deleteItem(id) {
+  if (!confirm("Are you sure you want to delete this item?")) return;
+  try {
+    await axios.delete(`${API_BASE}/api/inventory/items/delete/${encodeURIComponent(id)}`);
+    await fetchItems();
+    showToast("Item deleted successfully!", "danger");
+  } catch (err) {
+    console.error("Delete item error:", err);
+    showToast("Failed to delete item", "danger");
+  }
+}
+
+// -------------------- Barcode generator (unchanged) --------------------
+function generateBarcode(id) {
+  const item = items.find(i => i.item_id === id);
+  if (!item) return;
+  const canvas = document.createElement("canvas");
+  JsBarcode(canvas, item.item_id.toString(), {
+    format: "CODE128",
+    lineColor: "#000",
+    width: 2,
+    height: 80,
+    displayValue: true,
+    fontSize: 16
+  });
+  const link = document.createElement("a");
+  link.download = `${item.item_name.replace(/\s+/g, "_")}_${item.item_brand.replace(/\s+/g, "_")}_${item.item_id}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast(`Barcode generated and downloaded for ${item.item_name}`, "secondary");
+}
+
+// -------------------- Logs --------------------
+function formatPHTimestamp(dateStr) {
+  // Input may be ISO string or MySQL DATETIME — convert robustly
+  const d = dateStr ? new Date(dateStr) : new Date();
+  // toLocaleString with Asia/Manila
+  return d.toLocaleString("en-PH", { timeZone: "Asia/Manila" });
+}
+
+async function renderLogs(logsArr) {
+  const tbody = document.getElementById("logsTableBody");
+  tbody.innerHTML = "";
+  logsArr.forEach(log => {
+    // Determine action display
+    // Backend provides log_type ("increase"/"decrease") and log_qty_change (positive int)
+    const sign = log.log_type === "increase" ? "+" : "-";
+    const actionText = `${sign}${Number(log.log_qty_change || 0)}`;
+    const actionClass = log.log_type === "increase" ? "text-success" : "text-danger";
+
+    tbody.innerHTML += `
+      <tr>
+        <td>${log.log_id}</td>
+        <td>${escapeHtml(log.item_name || "")}</td>
+        <td>${formatPHTimestamp(log.log_timestamp)}</td>
+        <td>${escapeHtml(log.item_brand || "")}</td>
+        <td class="${actionClass}" style="font-weight:bold;">${actionText}</td>
+        <td>${typeof log.log_remaining !== "undefined" ? Number(log.log_remaining) : "—"}</td>
+      </tr>
+    `;
+  });
+}
+
+async function openLogsModal() {
+  try {
+    const res = await axios.get(`${API_BASE}/api/inventory/logs`);
+    const logs = res.data || [];
+    await renderLogs(logs);
+    new bootstrap.Modal(document.getElementById("logsModal")).show();
+  } catch (err) {
+    console.error("Fetch logs error:", err);
+    showToast("Failed to load logs", "danger");
+  }
+}
+function downloadCSV() {
+  const rows = [];
+  const headers = ["ID", "Item Name", "Brand", "Dosage", "Category", "Quantity", "Expiration"];
+
+  rows.push(headers.join(","));
+
+  items.forEach(item => {
+    const row = [
+      `"${item.item_id}"`,
+      `"${item.item_name}"`,
+      `"${item.item_brand}"`,
+      `"${item.item_dosage || ""}"`,
+      `"${item.item_category}"`,
+      `"${item.stock_qty}"`,
+      `"${item.item_expiration || ""}"`
+    ];
+    rows.push(row.join(","));
+  });
+
+  // Convert to CSV blob
+  const csvContent = rows.join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+
+  // Filename: inventory-record-YYYY-MM-DD.csv
+  const today = new Date().toISOString().split("T")[0];
+  const filename = `inventory-record-${today}.csv`;
+
+  // Trigger download
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+
+  showToast("Inventory CSV downloaded!", "info");
+}
+
+// -------------------- Init --------------------
+fetchItems();
+</script>
+
+</body>
+</html>

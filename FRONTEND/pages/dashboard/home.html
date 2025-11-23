@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trimex Colleges E-Clinic Dashboard v1.3.5</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #d9d9d9;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      background-color: #3c3838;
+      color: white;
+      height: 100vh;
+      position: fixed;
+      width: 250px;
+      transition: all 0.3s ease;
+      top: 0;
+      left: 0;
+      overflow-y: auto;
+      z-index: 1040;
+    }
+
+    #sidebar.collapsed {
+      width: 70px;
+    }
+
+    #sidebar .nav-link {
+      color: white;
+      padding: 12px 20px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #sidebar .nav-link.active {
+      background-color: #c54a4a;
+      border-radius: 6px;
+    }
+
+    #sidebar .nav-link:hover {
+      background-color: #c54a4a;
+    }
+
+    #sidebar.collapsed .nav-link span {
+      display: none;
+    }
+
+    .sidebar-header {
+      padding: 1rem;
+      text-align: center;
+    }
+
+    #sidebar.collapsed .sidebar-header strong,
+    #sidebar.collapsed .sidebar-header p,
+    #sidebar.collapsed .sidebar-header h6 {
+      display: none;
+    }
+
+    /* Main Content */
+    #main-content {
+      margin-left: 250px;
+      padding: 20px 30px;
+      transition: margin-left 0.3s ease;
+      max-width: calc(100% - 250px);
+      box-sizing: border-box;
+    }
+
+    #sidebar.collapsed + #main-content {
+      margin-left: 70px;
+      max-width: calc(100% - 70px);
+    }
+
+    @media (max-width: 992px) {
+      #sidebar {
+        left: -250px;
+      }
+      #sidebar.show {
+        left: 0;
+      }
+      #main-content {
+        margin-left: 0;
+        max-width: 100%;
+      }
+    }
+
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    .placeholder-box {
+      background-color: #bfbfbf;
+      border-radius: 8px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4f4f4f;
+      font-weight: 500;
+    }
+
+    /* Profile Page Styles */
+    .profile-pic {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background-color: #bfbfbf;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 15px;
+      position: relative;
+    }
+
+    .profile-pic i {
+      font-size: 50px;
+      color: #666;
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #c54a4a;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-size: 14px;
+      padding: 6px 12px;
+      margin-top: 5px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .upload-btn:hover {
+      background-color: #a83f3f;
+    }
+
+    /* Searchbar + Button Layout */
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-controls .input-group {
+      width: 200px;
+    }
+
+    .top-controls .btn-danger {
+      height: 38px;
+      width: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      white-space: nowrap;
+    }
+    #sidebar.collapsed .sidebar-logo {
+      display: none !important;
+    }
+    
+  .input-error {
+    border: 2px solid #dc3545 !important;
+  }
+  .validation-msg {
+    font-size: 12px;
+    display: none;
+  }
+
+
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <div class="text-center mb-2 sidebar-logo">
+        <img id="trimexLogo" src="../../assets/trimex_logo.png" 
+            alt="Trimex Logo" 
+            style="width: 180px; height: 90px; object-fit: contain;">
+      </div>
+      <strong>Trimex Colleges e-Clinic</strong>
+    </div>
+    <nav class="nav flex-column">
+      <a class="nav-link active" data-target="dashboard">
+        <i class="bi bi-bar-chart me-2"></i> <span>Analytics Dashboard</span>
+      </a>
+      <a class="nav-link" data-target="appointments">
+        <i class="bi bi-clipboard me-2"></i> <span>Appointments</span>
+      </a>
+      <a class="nav-link" data-target="inventory">
+        <i class="bi bi-box me-2"></i> <span>Inventory</span>
+      </a>
+      <a class="nav-link" data-target="patients">
+        <i class="bi bi-people me-2"></i> <span>Patients</span>
+      </a>
+      <a class="nav-link" data-target="accounts">
+        <i class="bi bi-person-lines-fill me-2"></i> <span>Accounts</span>
+      </a>
+      
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <!-- Header Row -->
+    <div class="d-flex align-items-start flex-column flex-md-row justify-content-between mb-3">
+      <div class="top-controls">
+        <button class="btn btn-outline-dark" id="toggleSidebar"><i class="bi bi-list"></i></button>
+
+        <!-- <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" placeholder="Search Patient Here">
+        </div> -->
+
+        <button class="btn btn-danger" id="newPatientBtn">
+          <i class="bi bi-person-plus me-1"></i> New Patient
+        </button>
+      </div>
+
+      <!-- Profile Dropdown -->
+      <div class="dropdown mt-2 mt-md-0">
+        <button class="btn btn-outline-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-person-circle me-1"></i> <span id="headerProfileName"></span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+          <li class="dropdown-item-text fw-bold"></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item profile-link" href="#">Profile</a></li>
+          <li><a class="dropdown-item text-danger" href="#" onclick="logout()">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard" class="content-section active">
+      <div class="card p-4 text-center">
+        <iframe 
+            src="./dashboard.html"
+            style="width:100%; height:100vh; border:none;margin:0;padding:0"
+            title="Clinic Dashboard">
+        </iframe>
+      </div>
+    </div>
+    <div id="appointments" class="content-section">
+      <div class="card p-4 text-center">
+          <iframe 
+            src="./appointments.html"
+            style="width:100%; height:100vh; border:none;margin:0;padding:0"
+            title="Clinic Dashboard">
+        </iframe>
+      </div>
+    </div>
+    <div id="inventory" class="content-section active">
+      <div class="card p-4 text-center">
+        <iframe 
+            src="./inventory.html"
+            style="width:100%; height:100vh; border:none;margin:0;padding:0"
+            title="Clinic Dashboard">
+        </iframe>
+      </div>
+    </div>
+    <div id="patients" class="content-section active">
+      <div class="card p-4 text-center">
+        <iframe 
+              src="./medrec.html"
+              style="width:100%; height:100vh; border:none;margin:0;padding:0"
+              title="Clinic Dashboard">
+          </iframe>
+        </div>
+    </div>
+    <div id="accounts" class="content-section active">
+      <div class="card p-4 text-center">
+        <iframe 
+            src="./accounts.html"
+            style="width:100%; height:100vh; border:none;margin:0;padding:0"
+            title="Clinic Dashboard">
+        </iframe>
+      </div>
+    </div>
+    <!-- Profile Section -->
+    <div id="profile" class="content-section">
+      <div class="card p-4 mx-auto" style="max-width: 600px;">
+        <div class="text-center mb-3 position-relative">
+          <div class="profile-pic">
+            <i class="bi bi-person"></i>
+          </div>
+          <button class="upload-btn" id="uploadPhotoBtn"><i class="bi bi-camera-fill me-1"></i> Add Photo</button>
+          <h5 class="mb-0 mt-2" id="profileName"></h5>
+          <p class="text-muted mb-3"></p>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Email</label>
+            <p id="profileEmail"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Phone Number</label>
+            <p id="profilePhone"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Role Type</label>
+            <p id="profileRole"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Position</label>
+            <p id="profilePosition"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Birthday</label>
+            <p id="profileBirthday"></p>
+          </div>
+        </div>
+
+        <div class="text-center mt-4 d-flex justify-content-center gap-2 flex-wrap">
+          <button class="btn btn-outline-danger px-4" id="editInfoBtn">
+            <i class="bi bi-pencil-square me-1"></i> Edit Info
+          </button>
+          <button class="btn btn-outline-dark px-4" id="changePasswordBtn">
+            <i class="bi bi-key-fill me-1"></i> Change Password
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other Tabs -->
+  
+  <!-- Edit Profile Modal -->
+  <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="editProfileModalLabel">
+            <i class="bi bi-pencil-square me-2"></i>Edit Profile Information
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="editProfileForm">
+            <div class="mb-3">
+              <label class="form-label fw-bold">Full Name</label>
+              <input type="text" class="form-control" id="editName">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Email</label>
+              <input type="email" class="form-control" id="editEmail">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Phone Number</label>
+              <input type="text" class="form-control" id="editPhone">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Role Type</label>
+              <input type="text" class="form-control" id="editRole">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Position</label>
+              <input type="text" class="form-control" id="editPosition">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Birthday</label>
+              <input type="date" class="form-control" id="editBirthday">
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="saveProfileBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="changePasswordModalLabel">
+            <i class="bi bi-key-fill me-2"></i>Change Password
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="changePasswordForm">
+            <div class="input-group mb-4">
+                <input type="password" class="form-control" id="oldPassword" placeholder="Enter your old password">
+                <button class="btn toggle-pass" type="button" data-target="oldPassword">
+                </button>
+            </div>
+
+            <div class="input-group mb-4">
+                <input type="password" class="form-control" id="newPassword" placeholder="Enter your new password">
+                <button class="btn toggle-pass" type="button" data-target="newPassword">
+                 
+                </button>
+            </div>
+            <div class="input-group mb-4">
+                <input type="password" class="form-control" id="confirmPassword" placeholder="Confirm your new password">
+                <button class="btn toggle-pass" type="button" data-target="confirmPassword">
+                    
+                </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-dark" id="savePasswordBtn">Save Password</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Profile Photo Modal -->
+  <div class="modal fade" id="uploadPhotoModal" tabindex="-1" aria-labelledby="uploadPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="uploadPhotoModalLabel">
+            <i class="bi bi-camera-fill me-2"></i>Upload New Profile Photo
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body text-center">
+          <form id="uploadPhotoForm">
+            <div class="mb-3">
+              <input type="file" accept="image/*" class="form-control" id="photoInput">
+            </div>
+            <div id="photoPreviewContainer" class="mt-3">
+              <img id="photoPreview" src="" alt="Preview" class="img-fluid rounded-circle d-none" style="width:130px; height:130px; object-fit:cover;">
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="savePhotoBtn">Save Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- NEW PATIENT MODAL -->
+<div class="modal fade" id="newPatientModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">
+          <i class="bi bi-person-plus me-2"></i> Add New Patient
+        </h5>
+        <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <form id="newPatientForm">
+
+          <div class="row g-3">
+
+            <div class="col-md-4">
+              <label class="form-label fw-bold">ID Number</label>
+              <input type="text" class="form-control" id="np_id">
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Patient Type</label>
+              <select id="np_type" class="form-select">
+                <option disabled selected>Select</option>
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+              </select>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Birthday</label>
+              <input type="date" class="form-control" id="np_bday">
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label fw-bold">Full Name</label>
+              <input type="text" class="form-control" id="np_name">
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label fw-bold">Address</label>
+              <input type="text" class="form-control" id="np_address">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Contact Number</label>
+              <input type="text" class="form-control" id="np_contact">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Sex</label>
+              <select id="np_sex" class="form-select">
+                <option disabled selected>Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label fw-bold">Email</label>
+              <input type="email" class="form-control" id="np_email">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Department</label>
+              <select id="np_dept" class="form-select">
+                <option selected disabled>Select</option>
+                <option>Senior High</option>
+                <option>College of Accountancy</option>
+                <option>College of Business Admin</option>
+                <option>College of Computer Studies</option>
+                <option>College of Criminal Justice</option>
+                <option>College of Engineering</option>
+                <option>College of Arts & Sciences</option>
+                <option>College of Hospitality Management</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 studentOnly">
+              <label class="form-label fw-bold">Year Level</label>
+              <select id="np_yearLevel" class="form-select">
+                <option selected disabled>Select</option>
+              </select>
+            </div>
+
+            <div class="col-md-12 studentOnly">
+              <label class="form-label fw-bold">Course</label>
+              <select id="np_course" class="form-select">
+                <option selected disabled>Select</option>
+              </select>
+            </div>
+
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-danger" id="np_save">Save Patient</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+  const API_BASE = 'https://trimex-clinic-production.up.railway.app/api';
+  const user = JSON.parse(localStorage.getItem("userInfo"));
+    if (!user) {
+        window.location.href = "index.html";
+    }
+    // Hide Accounts tab if user is NOT admin
+    const accountsTab = document.querySelector('a[data-target="accounts"]');
+    const dashboardTab = document.querySelector('a[data-target="dashboard"]');
+
+
+    // FIXED ROLE CHECK
+  const isAdmin = user.acc_role?.toLowerCase() === "admin";
+
+  // --- Accounts Tab ---
+  if (isAdmin) {
+      accountsTab.style.display = "block";
+  } else {
+      accountsTab.style.display = "none";
+  }
+
+  // --- Dashboard (Analytics) Tab ---
+  if (isAdmin) {
+      dashboardTab.style.display = "block";
+  } else {
+      dashboardTab.style.display = "none";
+  }
+
+
+
+
+    function logout() {
+        localStorage.removeItem("userInfo");
+        localStorage.removeItem("userId")
+        window.location.href = "index.html";
+    }
+    // === MOCK PROFILE DATA (v1.3.8 render) ===
+    let userProfile = {
+      name: "John Doe",
+      email: "johndoe@example.com",
+      phone: "+63 912 345 6789",
+      role: "Regular User",
+      position: "Clinic Physician",
+      birthday: "1990-05-15"  // YYYY-MM-DD format
+    };
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleSidebar');
+    const navLinks = document.querySelectorAll('#sidebar .nav-link');
+    const sections = document.querySelectorAll('.content-section');
+    const profileLink = document.querySelector('.profile-link');
+
+    function showSection(id) {
+      sections.forEach(s => {
+        if (s.id === id) {
+          s.classList.add('active');
+          s.classList.remove('d-none');
+        } else {
+          s.classList.remove('active');
+          s.classList.add('d-none');
+        }
+      });
+    }
+
+
+  if (isAdmin) {
+      showSection("dashboard");
+  } else {
+      showSection("appointments");
+  }
+
+
+    toggleBtn.addEventListener('click', () => {
+      if (window.innerWidth < 992) {
+        sidebar.classList.toggle('show');
+      } else {
+        sidebar.classList.toggle('collapsed');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth < 992) {
+        sidebar.classList.remove('collapsed');
+        sidebar.classList.remove('show');
+      }
+    });
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+
+        const target = link.getAttribute('data-target');
+        if (target) showSection(target);
+
+        if (window.innerWidth < 992) sidebar.classList.remove('show');
+      });
+    });
+
+    if (profileLink) {
+      profileLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('active'));
+        showSection('profile');
+        if (window.innerWidth < 992) sidebar.classList.remove('show');
+      });
+    }
+
+    // === API-READY PROFILE LOADER (v1.4.0) ===
+    // Attempts to load from backend, otherwise uses local mock/fallback
+    async function loadUserProfileFromAPI() {
+      try {
+        const userId = localStorage.getItem("userId");
+
+        const response = await axios.get(`${API_BASE}/profile/me?id=${userId}`);
+
+        userProfile = {
+          id: response.data.id,
+          name: response.data.name,
+          email: response.data.email,
+          phone: response.data.phone,
+          role: response.data.role,
+          position: response.data.position,
+          birthday: response.data.birthday
+        };
+
+      } catch (err) {
+        console.warn("Profile API unavailable.", err);
+      }
+
+      renderProfile();
+    }
+
+
+
+    // === Edit Profile Modal ===
+    const editInfoBtn = document.getElementById('editInfoBtn');
+    const editProfileModal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+    
+   
+    editInfoBtn.addEventListener('click', () => {
+      const name = document.getElementById("profileName").textContent.trim();
+      const email = document.getElementById("profileEmail").textContent.trim();
+      const phone = document.getElementById("profilePhone").textContent.trim();
+      const role = document.getElementById("profileRole").textContent.trim();
+      const position = document.getElementById("profilePosition").textContent.trim();
+      const displayBirthdayText = document.getElementById("profileBirthday").textContent.trim();
+
+      let formattedBirthday = "";
+
+      // If stored birthday exists (canonical YYYY-MM-DD), use it directly
+      if (userProfile && userProfile.birthday) {
+        formattedBirthday = userProfile.birthday;  
+      } else {
+        // Parse readable date using Philippine timezone (UTC+8)
+        try {
+          const phDate = new Date(
+            new Intl.DateTimeFormat("en-US", {
+              timeZone: "Asia/Manila",
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            }).format(new Date(displayBirthdayText))
+          );
+
+          // Convert PH date → YYYY-MM-DD (Manually locking timezone to PH)
+          const year = phDate.getFullYear();
+          const month = String(phDate.getMonth() + 1).padStart(2, "0");
+          const day = String(phDate.getDate()).padStart(2, "0");
+
+          formattedBirthday = `${year}-${month}-${day}`;
+        } catch {
+          formattedBirthday = "";
+        }
+      }
+
+      // Prefill modal fields
+      document.getElementById("editName").value = name;
+      document.getElementById("editEmail").value = email;
+      document.getElementById("editPhone").value = phone;
+      document.getElementById("editRole").value = role;
+      document.getElementById("editPosition").value = position;
+      document.getElementById("editBirthday").value = formattedBirthday;
+
+      const isAdmin = role.toLowerCase() === "admin";
+
+      document.getElementById("editRole").disabled = !isAdmin;
+      document.getElementById("editPosition").disabled = !isAdmin;
+
+      editProfileModal.show();
+    });
+
+
+
+    document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+
+      const updatedProfile = {
+        id: localStorage.getItem("userId"),
+        name: document.getElementById('editName').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        role: document.getElementById('editRole').value.trim(),
+        position: document.getElementById('editPosition').value.trim(),
+        birthday: document.getElementById('editBirthday').value
+      };
+
+      try {
+        await axios.put(`${API_BASE}/profile/update`, updatedProfile);
+        userProfile = updatedProfile;
+        renderProfile();
+        editProfileModal.hide();
+
+      } catch (err) {
+        console.error(err);
+        alert("Failed to update profile.");
+      }
+    });
+
+
+
+    // === Change Password Modal ===
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    const changePasswordModal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    const savePasswordBtn = document.getElementById('savePasswordBtn');
+    const passwordForm = document.getElementById('changePasswordForm');
+
+    changePasswordBtn.addEventListener('click', () => {
+      passwordForm.querySelectorAll('.alert').forEach(a => a.remove());
+      passwordForm.reset();
+      changePasswordModal.show();
+    });
+
+    savePasswordBtn.addEventListener('click', async () => {
+
+    const oldPass = document.getElementById('oldPassword').value.trim();
+    const newPass = document.getElementById('newPassword').value.trim();
+    const confirmPass = document.getElementById('confirmPassword').value.trim();
+
+    // --- VALIDATION RULES ---
+    if (!oldPass) {
+        alert("Please enter your old password.");
+        return;
+    }
+    if (!newPass) {
+        alert("Please enter a new password.");
+        return;
+    }
+    if (!confirmPass) {
+        alert("Please confirm your new password.");
+        return;
+    }
+    if (newPass !== confirmPass) {
+        alert("New Password and Confirm New Password do not match.");
+        return;
+    }
+    if (newPass.length < 6) {
+        alert("New password must be at least 6 characters.");
+        return;
+    }
+
+    // ---- If validation passes, continue ----
+    const payload = {
+        id: localStorage.getItem("userId"),
+        oldPassword: oldPass,
+        newPassword: newPass
+    };
+
+    try {
+        await axios.put(`${API_BASE}/profile/change-password`, payload);
+        alert("Password changed successfully!");
+        changePasswordModal.hide();
+    } catch (err) {
+        alert(err.response?.data?.error || "Password update failed.");
+    }
+});
+
+
+
+
+    // === Upload Profile Photo Modal (v1.3.5) ===
+    const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
+    const uploadPhotoModal = new bootstrap.Modal(document.getElementById('uploadPhotoModal'));
+    const photoInput = document.getElementById('photoInput');
+    const photoPreview = document.getElementById('photoPreview');
+    const savePhotoBtn = document.getElementById('savePhotoBtn');
+    const profilePic = document.querySelector('.profile-pic');
+
+    uploadPhotoBtn.addEventListener('click', () => {
+      document.getElementById('uploadPhotoForm').reset();
+      photoPreview.classList.add('d-none');
+      photoPreview.src = '';
+      uploadPhotoModal.show();
+    });
+
+    photoInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          photoPreview.src = e.target.result;
+          photoPreview.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        photoPreview.classList.add('d-none');
+      }
+    });
+
+    savePhotoBtn.addEventListener('click', () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        profilePic.innerHTML = `<img src="${e.target.result}" alt="Profile Photo" style="width:130px; height:130px; object-fit:cover; border-radius:50%;">`;
+        const simulatedPath = `../assets/${file.name}`;
+        console.log(`✅ Image would be saved to: ${simulatedPath}`);
+      };
+      reader.readAsDataURL(file);
+
+      uploadPhotoModal.hide();
+    });
+    
+    // === RENDER PROFILE DATA TO UI (v1.3.9, PH Timezone Safe) ===
+    function renderProfile() {
+
+      // ---- Profile Page Section ----
+      document.getElementById("profileName").textContent = userProfile.name;
+      document.getElementById("profileEmail").textContent = userProfile.email;
+      document.getElementById("profilePhone").textContent = userProfile.phone;
+      document.getElementById("profileRole").textContent = userProfile.role;
+      document.getElementById("profilePosition").textContent = userProfile.position;
+
+      // Birthday: convert ISO YYYY-MM-DD → readable PH format
+      const phDate = new Date(`${userProfile.birthday}T00:00:00+08:00`);
+      const readableBirthday = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      }).format(phDate);
+
+      document.getElementById("profileBirthday").textContent = readableBirthday;
+
+      // ---- Header Dropdown Name ----
+      document.getElementById("headerProfileName").textContent = userProfile.name;
+    }
+    loadUserProfileFromAPI();
+    const newPatientBtn = document.getElementById("newPatientBtn");
+    const newPatientModal = new bootstrap.Modal(document.getElementById("newPatientModal"));
+
+    newPatientBtn.addEventListener("click", () => {
+      document.getElementById("newPatientForm").reset();
+      document.querySelectorAll(".studentOnly").forEach(el => el.style.display = "none");
+      newPatientModal.show();
+    });
+    document.getElementById("np_contact").addEventListener("input", e => {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 11);
+    });
+    function validatePatientForm() {
+      let missing = [];
+      let isValid = true;
+
+      const email = np_email.value.trim();
+      const contact = np_contact.value.trim();
+
+      const emailRegex = /^[A-Za-z0-9._%+-]+@trimexcolleges\.edu\.ph$/;
+      const contactRegex = /^09\d{9}$/;
+
+      if (!emailRegex.test(email)) {
+        isValid = false;
+        missing.push("Valid Trimex Email (example@trimexcolleges.edu.ph)");
+      }
+
+      if (!contactRegex.test(contact)) {
+        isValid = false;
+        missing.push("Valid Contact Number (11 digits, starts with 09)");
+      }
+
+      return { isValid, missing };
+    }
+  const courseOptions = {
+  "Senior High": ["ABM","HUMSS","HE","ICT","STEM"],
+  "College of Accountancy": ["BS ACCOUNTANCY"],
+  "College of Business Admin": ["BS OFFICE ADMIN","BS REAL ESTATE MANAGEMENT","BS BUSINESS ADMIN","BS CUSTOMS ADMIN","BS PUBLIC ADMIN"],
+  "College of Computer Studies": ["BS COMPUTER SCIENCE","BS INFORMATION TECHNOLOGY"],
+  "College of Criminal Justice": ["BS CRIMINOLOGY"],
+  "College of Engineering": ["BS COMPUTER ENGINEERING","BS INDUSTRIAL ENGINEERING"],
+  "College of Arts & Sciences": ["AB PSYCHOLOGY","BS SOCIAL WORK"],
+  "College of Hospitality Management": ["BS TOURISM MANAGEMENT"]
+};
+
+np_type.addEventListener("change", () => {
+  document.querySelectorAll(".studentOnly").forEach(el =>
+    el.style.display = (np_type.value === "faculty" ? "none" : "block")
+  );
+});
+
+np_dept.addEventListener("change", () => {
+  const dept = np_dept.value;
+
+  np_yearLevel.innerHTML = `<option disabled selected>Select</option>`;
+  np_course.innerHTML = `<option disabled selected>Select</option>`;
+
+  if (dept === "Senior High") {
+    ["Grade 11", "Grade 12"].forEach(y =>
+      np_yearLevel.innerHTML += `<option>${y}</option>`
+    );
+  } else {
+    ["1st year","2nd year","3rd year","4th year"].forEach(y =>
+      np_yearLevel.innerHTML += `<option>${y}</option>`
+    );
+  }
+
+  if (courseOptions[dept]) {
+    courseOptions[dept].forEach(c =>
+      np_course.innerHTML += `<option>${c}</option>`
+    );
+  }
+});
+document.getElementById("np_save").addEventListener("click", async () => {
+
+  const check = validatePatientForm();
+  if (!check.isValid) {
+    alert("Please fix the following:\n\n" + check.missing.join("\n"));
+    return;
+  }
+
+  const payload = {
+    px_id: np_id.value,
+    px_name: np_name.value,
+    px_email: np_email.value,
+    px_bday: np_bday.value,
+    px_address: np_address.value,
+    px_dept: np_dept.value,
+    px_course: np_type.value === "student" ? np_course.value : null,
+    px_type: np_type.value,
+    px_sex: np_sex.value,
+    px_contact: np_contact.value,
+    px_yearLevel: np_type.value === "student" ? np_yearLevel.value : null
+  };
+
+  try {
+    await axios.post("https://trimex-clinic-production.up.railway.app/patient/create", payload);
+    alert("Patient added successfully!");
+    newPatientModal.hide();
+  } catch (err) {
+    alert("Failed to save patient.");
+  }
+});
+
+
+
+  </script>
+</body>
+</html>

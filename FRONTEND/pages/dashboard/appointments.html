@@ -1,0 +1,1503 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clinic Queue & Appointment Dashboard v1.2</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios@1.4.0/dist/axios.min.js"></script>
+
+  <style>
+    /* =====================
+       Clinic App Scoped Styles (v1.2)
+       ===================== */
+    .clinic-app {
+      --bg: #dcdcdc;
+      --panel-bg: #ffffff;
+      --muted-panel: #efefef;
+      --accent-teal: #00a5b5;
+      --accent-green: #00c26a;
+      --accent-coral: #ff6b6b;
+      --text-dark: #333;
+      --secondary: #8a8a8a;
+      --light-border: #e0e0e0;
+    }
+
+    .clinic-app {
+      /* background: var(--bg); */
+      color: var(--text-dark);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      /* padding: 20px; */
+      min-height: 100vh;
+    }
+
+    .clinic-app .panel {
+      background: var(--panel-bg);
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid rgba(0,0,0,0.03);
+      box-shadow: 0 0 0 6px rgba(255,255,255,0.3) inset;
+    }
+
+    .clinic-app h5.section-title {
+      font-weight:800;
+      margin-bottom:12px;
+      color:#333;
+    }
+
+    /* Now Serving Section */
+    .clinic-app .now-serving { min-height: 220px; }
+    .clinic-app .now-card {
+      background: linear-gradient(180deg, #fafafa, #ffffff);
+      border-radius: 6px;
+      padding: 12px;
+      border: 1px solid var(--light-border);
+    }
+    .clinic-app .now-card .big { font-size: 18px; font-weight:700; text-align:left; }
+    .clinic-app .now-card .small-muted { font-size:12px; color:var(--secondary); }
+    .clinic-app .visit-purpose { color: #f06262; font-weight:600; }
+    /* Better alignment for Now Serving section (v1.2.1) */
+.clinic-app .now-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border: 1px solid var(--light-border);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fafafa, #ffffff);
+}
+
+.clinic-app .now-queue-box {
+  min-width: 90px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.clinic-app .queue-num-display {
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.clinic-app .patient-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.clinic-app .arrival-box {
+  min-width: 100px;
+}
+
+.clinic-app .now-actions {
+  align-self: center;
+  max-width: 240px;
+}
+
+@media (max-width: 992px) {
+  .clinic-app .now-actions {
+    flex-direction: row !important;
+    justify-content: center;
+    width: 100%;
+    max-width: none;
+  }
+  .clinic-app .now-card {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 576px) {
+  .clinic-app .now-card {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .clinic-app .now-actions .btn {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+
+    /* Buttons */
+    .clinic-app .now-actions .btn {
+      min-width: 92px;
+      font-weight:700;
+      color:#fff;
+      border:none;
+      padding:10px 12px;
+      border-radius:6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .clinic-app .btn-prev { background: var(--accent-teal); }
+    .clinic-app .btn-next { background: var(--accent-green); }
+    .clinic-app .btn-cancel { background: var(--accent-coral); }
+
+    /* fix hover disappearing bug */
+    .clinic-app .now-actions .btn:hover {
+      opacity: 0.95;
+      transform: translateY(-2px);
+      transition: all 0.15s ease;
+      color:#fff !important;
+    }
+
+    /* Queue List */
+    .clinic-app .queue-list .queue-item {
+      background: var(--muted-panel);
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-left: 4px solid rgba(0,0,0,0.06);
+      transition: all 0.18s ease;
+      width: 100%;
+    }
+    .clinic-app .queue-item.active {
+      background: #e9f8fa !important;
+      border-left: 6px solid var(--accent-teal) !important;
+      box-shadow: 0 6px 18px rgba(0,165,181,0.06);
+      transform: scale(1.01);
+    }
+    .clinic-app .queue-meta { font-size:12px; color:var(--secondary); text-align:center; width:84px; }
+    .clinic-app .queue-body { flex:1; min-width:0; }
+    .clinic-app .queue-body h6 { margin:0; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .clinic-app .queue-body .purpose { color:#e56; font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    /* Appointments */
+    .clinic-app .appt-card { background: linear-gradient(180deg,#fafafa,#ffffff); padding:12px; border-radius:6px; border:1px solid var(--light-border); }
+    .clinic-app .appt-row {
+      background: var(--muted-panel);
+      border-radius:6px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:10px;
+      margin-bottom:8px;
+      justify-content:space-between;
+      min-width:0;
+    }
+    .clinic-app .appt-row > div { flex-basis:0; flex-grow:1; min-width:0; padding:0 8px; text-align:center; }
+    .clinic-app .appt-time { width:110px; flex:0 0 110px; font-size:12px; color:var(--secondary); text-align:center; }
+    .clinic-app .appt-id { width:110px; flex:0 0 110px; font-size:12px; color:var(--secondary); text-align:center; }
+        /* Appointment row layout improved (v1.3.7.3 - widen name column) */
+    .clinic-app .appt-name { 
+      flex:4;                 /* increased from 2 → 3 */
+      font-weight:700; 
+      text-align:left;        /* align left for readability */
+      white-space:nowrap; 
+      overflow:hidden; 
+      text-overflow:ellipsis; 
+      padding-left:8px;
+    }
+
+    .clinic-app .appt-dept { 
+      flex:1; 
+      text-align:center; 
+      color:var(--secondary); 
+    }
+
+    .clinic-app .appt-reason { width:140px; flex:0 0 140px; text-align:center; color:var(--secondary); }
+    .clinic-app .dot-menu { width:24px; text-align:center; color:var(--secondary); cursor:pointer; }
+    /* Dropdown menu for appointment actions (v1.3.7) */
+    /* Dropdown menu for appointment actions (v1.3.7.1 - position fix) */
+    .clinic-app .appt-menu-dropdown {
+      position: absolute;
+      top: 100%;              /* appears below the dot-menu */
+      right: 0;               /* aligns to right edge of the button */
+      background: #fff;
+      border: 1px solid var(--light-border);
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 4px 0;
+      z-index: 100;
+      min-width: 140px;
+      margin-top: 4px;        /* small gap below the dot button */
+    }
+
+
+    .clinic-app .appt-menu-dropdown button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: none;
+      padding: 8px 12px;
+      font-size: 14px;
+      color: var(--text-dark);
+    }
+
+    .clinic-app .appt-menu-dropdown button:hover {
+      background: var(--muted-panel);
+    }
+
+    /* Appointments section sizing improved (v1.3.7.2 - height enhancement) */
+    .clinic-app .appointments-wrapper { 
+      max-height: calc(40vh);   /* take up half of visible screen height */
+      min-height: 320px;        /* ensure it doesn't collapse on smaller screens */
+      overflow: auto; 
+      padding-right: 6px; 
+    }
+
+
+    /* Events */
+    .clinic-app .event-item {
+      background: var(--muted-panel);
+      padding: 12px;
+      border-radius:6px;
+      margin-bottom:12px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .clinic-app .event-time { width:120px; text-align:center; color:var(--secondary); font-size:13px; }
+    .clinic-app .event-body { flex:1; text-align:center; }
+    .clinic-app .event-host { width:160px; text-align:center; color:var(--secondary); }
+
+    /* Loading spinner wrapper */
+    .clinic-app .loading {
+      display:flex; align-items:center; gap:8px; color:var(--secondary); justify-content:center; padding:12px;
+    }
+
+    /* Responsive Layout Tweaks */
+    @media (max-width: 1199px) {
+      .clinic-app .appointments-wrapper { max-height:420px; }
+    }
+    @media (max-width: 992px) {
+      /* collapse some appointment columns on tablet */
+      .clinic-app .appt-time,
+      .clinic-app .appt-id,
+      .clinic-app .appt-reason,
+      .clinic-app .event-time,
+      .clinic-app .event-host,
+      .clinic-app .appointments-wrapper { max-height:360px; }
+    }
+    @media (max-width: 576px) {
+      .clinic-app { padding:12px; }
+      .clinic-app .now-card { padding:12px; }
+      .clinic-app .now-actions .btn { min-width:72px; font-size:13px; }
+      .clinic-app .appointments-wrapper { max-height:300px; }
+      /* stack now-serving above everything on mobile */
+      .clinic-app .mobile-stack-order-1 { order: -1; }
+      .clinic-app .queue-list .queue-item { flex-direction: row; align-items:center; gap:8px; }
+      .clinic-app .queue-meta { width:64px; }
+    }
+    /* v1.4.1 Add button style adjustments */
+    .clinic-app .btn-success {
+      background-color: var(--accent-green);
+      border: none;
+      font-weight: 600;
+    }
+    .clinic-app .btn-success:hover {
+      opacity: 0.9;
+    }
+    /* v1.4.2 — Improved spacing for Events section */
+    .clinic-app .panel .section-title {
+      margin-bottom: 0; /* reset default gap if any */
+    }
+
+    .clinic-app .panel .d-flex.align-items-center.justify-content-between {
+      margin-bottom: 10px; /* space between header and event list */
+    }
+
+    .clinic-app #events-container {
+      margin-top: 6px;     /* slight extra gap between button and events list */
+    }
+    /* optional - balance spacing between header and list panels */
+    .clinic-app .panel h5.section-title {
+      margin-bottom: 8px;
+    }
+    
+
+    /* ======================================================
+   v1.4.4 — Responsive Fix for Appointments Section
+   Show full details on tablet (md ≥ 768px)
+   ====================================================== */
+
+    /* Keep all details visible until smaller mobile screens */
+    @media (max-width: 768px) {
+      /* Hide less-important columns only on small mobile */
+      .clinic-app .appt-time,
+      .clinic-app .appt-id,
+      .clinic-app .appt-reason {
+        display: none;
+      }
+
+      /* Adjust dept and name proportions */
+      .clinic-app .appt-dept {
+        flex: 0 0 120px;
+      }
+      .clinic-app .appt-name {
+        flex: 1 1 auto;
+        min-width: 40%;
+      }
+    }
+
+    /* Optional: fine-tune for very narrow phones */
+    @media (max-width: 576px) {
+      .clinic-app .appt-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        text-align: left;
+      }
+      .clinic-app .appt-name {
+        font-size: 15px;
+      }
+      .clinic-app .appt-dept,
+      .clinic-app .appt-reason {
+        text-align: left;
+        font-size: 13px;
+      }
+      .clinic-app .dot-menu {
+        align-self: flex-end;
+      }
+    }
+
+        /* v1.5.6 — Make Queue List scrollable */
+    .clinic-app #queue-container {
+      max-height: 360px;       /* adjust as needed */
+      overflow-y: auto;
+      padding-right: 6px;      /* prevent cutoff */
+    }
+
+    /* Slightly shorter on small phones */
+    @media (max-width: 576px) {
+      .clinic-app #queue-container {
+        max-height: 280px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="clinic-app">
+    <div class="container-fluid">
+      <!-- v1.5.4 — Refresh Button -->
+      <div class="text-end mb-3">
+        <button class="btn btn-outline-primary btn-sm" id="btn-refresh">Refresh</button>
+      </div>
+
+      <div class="row g-4">
+        <!-- LEFT COLUMN -->
+         
+        <div class="col-xl-5 col-lg-6 col-12">
+          <button class="btn btn-sm btn-danger" id="btn-reset-queue">
+    RESET
+  </button>
+          Now Serving
+           <div class="now-card d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3">
+              <div class="d-flex align-items-center flex-grow-1">
+              <div class="text-center me-3 now-queue-box">
+                <div class="small-muted">Queueing<br>Number</div>
+                <div id="now-queue-number" class="queue-num-display">--</div>
+              </div>
+
+              <div class="flex-grow-1 patient-info">
+                <div class="big" id="now-pxname">(Px Name)</div>
+                <div class="small-muted" id="now-id">(ID Number)</div>
+
+                <div class="mt-2 d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small-muted" id="now-dept">(Department)</div>
+                    <div class="visit-purpose" id="now-purpose">(Visit Purpose)</div>
+                </div>
+                <div class="small text-muted text-end arrival-box">
+                  <div class="small-muted">Patient</div>
+                  <div id="now-arrival" style="font-weight:700;">--:--</div>
+                </div>
+              </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-lg-column flex-sm-row flex-wrap justify-content-center align-items-stretch gap-2 now-actions">
+          <button class="btn btn-prev" id="btn-prev">PREV</button>
+          <button class="btn btn-next" id="btn-next">NEXT</button>
+          <button class="btn btn-cancel" id="btn-cancel">CANCEL</button>
+        </div>
+      </div>
+
+       
+
+          <!-- On Queue -->
+          <div class="panel queue-list mb-4">
+            <h5 class="section-title">On Queue Patients:</h5>
+            <div id="queue-loading" class="loading" style="display:none;">
+              <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div><div>Loading queue...</div>
+            </div>
+              <div id="queue-container"></div>
+            </div>
+          </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-xl-7 col-lg-6 col-12">
+          <!-- Appointments -->
+          <div class="panel mb-4">
+            <h5 class="section-title">Appointment for Patient's with Follow Up Checkup:</h5>
+            <div class="appt-card">
+              <div class="appt-header d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary" id="date-prev">&lt;</button>
+                  <div class="date-pill px-3 py-1" id="appt-date">(Month/Day/Year)</div>
+                  <button class="btn btn-sm btn-outline-secondary" id="date-next">&gt;</button>
+                  <!-- v1.4.1 Add Appointment Button -->
+                  <button class="btn btn-sm btn-success" id="btn-add-appt">Add Appointment</button>
+
+                  <!-- ======================================================
+                      v1.4.6 — Add Appointment Modal
+                      ====================================================== -->
+                  <div class="modal fade" id="addApptModal" tabindex="-1" aria-labelledby="addApptModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                      <div class="modal-content">
+                        <div class="modal-header">
+                          <h5 class="modal-title" id="addApptModalLabel">Add New Appointment</h5>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                          <div class="mb-3">
+                            <label class="form-label">Search Patient</label>
+                            <input type="text" id="search-patient" class="form-control" placeholder="Type patient name...">
+                            <div id="search-suggestions" class="list-group mt-1" style="max-height:150px; overflow:auto; display:none;"></div>
+                            <!-- Validation message -->
+                            <div id="search-error" class="text-danger small mt-1" style="display:none;">Patient not found. Please select a valid patient.</div>
+                          </div>
+
+                          <div class="mb-3">
+                            <label class="form-label">Patient ID</label>
+                            <input type="text" id="appt-pxid" class="form-control" readonly>
+                          </div>
+
+                          <!-- DATE -->
+                          <div class="mb-3">
+                            <label class="form-label">Select Date</label>
+                            <input type="date" id="appt-date-input" class="form-control">
+                          </div>
+
+                          <!-- TIME -->
+                          <div class="mb-3">
+                            <label class="form-label">Select Time</label>
+                            <select id="appt-time" class="form-select">
+                              
+                            </select>
+                          </div>
+
+
+                          <div class="mb-3">
+                            <label class="form-label">Reason</label>
+                            <input type="text" id="appt-reason" class="form-control" placeholder="Reason for appointment">
+                          </div>
+                        </div>
+
+                        <div class="modal-footer">
+                          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                          <button type="button" class="btn btn-success" id="btn-save-appt">Save Appointment</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div id="appt-loading" class="loading" style="display:none;">
+                  <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
+                  <div>Loading appts...</div>
+                </div>
+              </div>
+              <div class="appointments-wrapper" id="appointments-wrapper"></div>
+            </div>
+          </div>
+
+          <!-- Events -->
+          <div class="panel">
+            
+            <div class="d-flex align-items-center justify-content-between">
+              <h5 class="section-title mb-0">Incoming Events:</h5>
+              <!-- v1.4.1 Add Event Button -->
+              <button class="btn btn-sm btn-success" id="btn-add-event">Add Event</button>
+            </div>
+            <div id="events-loading" class="loading" style="display:none;">
+              <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div><div>Loading events...</div>
+            </div>
+            <div id="events-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- v1.5 Add Event Modal -->
+  <div class="modal fade" id="addEventModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title">Create New Event</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="eventForm" class="row g-3">
+
+            <!-- Event Date & Time -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Event Date & Time</label>
+              <input type="datetime-local" id="event-datetime" class="form-control" required>
+            </div>
+
+            <!-- Event Title -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Event Title</label>
+              <input type="text" id="event-title" class="form-control" required>
+            </div>
+
+            <!-- Event Details -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Event Details</label>
+              <textarea id="event-details" class="form-control" rows="3"></textarea>
+            </div>
+
+            <!-- Event Venue -->
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Event Venue</label>
+              <input type="text" id="event-venue" class="form-control">
+            </div>
+
+            <!-- Venue Address -->
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Venue Address</label>
+              <input type="text" id="event-address" class="form-control">
+            </div>
+
+            <!-- Participants -->
+            <div class="col-12">
+              <label class="form-label fw-bold">Participants</label>
+              <select id="event-participants" class="form-select">
+                <option value="all">ALL - STUDENT, FACULTY</option>
+                <option value="student">student</option>
+                <option value="faculty">faculty</option>
+              </select>
+            </div>
+
+            <!-- Departments (Checkboxes) -->
+            <div class="col-12">
+              <label class="form-label fw-bold d-block">Participant Departments</label>
+
+              <div class="form-check">
+                <input class="form-check-input dept-check" type="checkbox" id="dept-all" value="ALL DEPARTMENTS">
+                <label class="form-check-label" for="dept-all">ALL DEPARTMENTS</label>
+              </div>
+
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Computer Studies"> CCS</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Engineering"> COE</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Education"> COED</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Arts & Sciences"> CAS</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Business Admin"> CBA</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Criminal Justice"> CCJ</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="College of Hospitality Management"> CHM</div>
+              <div class="form-check"><input class="form-check-input dept-check" type="checkbox" value="Senior High"> Senior High</div>
+            </div>
+
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-success" id="save-event-btn">Save Event</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+    <!-- v1.5.4 — Event Details Modal -->
+  <div class="modal fade" id="eventDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Event Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <h4 id="ev-title"></h4>
+          <p id="ev-details"></p>
+
+          <div class="mt-3">
+            <strong>Venue:</strong>
+            <div id="ev-venue"></div>
+          </div>
+
+          <div class="mt-2">
+            <strong>Address:</strong>
+            <div id="ev-address"></div>
+          </div>
+
+          <div class="mt-2">
+            <strong>Participants:</strong>
+            <div id="ev-participants"></div>
+          </div>
+
+          <div class="mt-2">
+            <strong>Departments:</strong>
+            <div id="ev-departments"></div>
+          </div>
+
+          <div class="mt-2">
+            <strong>Date & Time:</strong>
+            <div id="ev-datetime"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body>  
+<!-- Bootstrap JS (required for modals, dropdowns, etc.) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- eertrtert -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+  emailjs.init("uBabjXb-stkQrRaFa"); 
+});
+/* ======================================================
+   v1.3.6 – Local Manila Time Rewrite (toLocaleString)
+   All UTC-based formats replaced with local PH date-time.
+   API documentation preserved and updated.
+   ====================================================== */
+
+const MOCK = {
+  appointmentsByDate: [
+    { date: '11/10/2025', time: '08:30', id: 'A-2001', name: 'Maria Cruz', dept: 'General', reason: 'Checkup' },
+    { date: '11/10/2025', time: '09:00', id: 'A-2002', name: 'Juan Dela', dept: 'Dental', reason: 'Extraction' },
+    { date: '11/10/2025', time: '10:15', id: 'A-2003', name: 'Ana Santos', dept: 'Immunization', reason: 'Vaccine' },
+    { date: '11/10/2025', time: '11:00', id: 'A-2004', name: 'Oliver Reyes', dept: 'General', reason: 'Follow-up' },
+    { date: '11/10/2025', time: '13:30', id: 'A-2005', name: 'Bella Lopez', dept: 'Optometry', reason: 'Vision Test' },
+    { date: '11/10/2025', time: '14:30', id: 'A-2006', name: 'Rusty Sumang', dept: 'General', reason: 'Checkup' },
+    { date: '11/10/2025', time: '15:00', id: 'A-2007', name: 'Rusty Sumang', dept: 'General', reason: 'Checkup' },
+    { date: '11/10/2025', time: '16:00', id: 'A-2008', name: 'Celina Acas', dept: 'Dental', reason: 'Extraction' },
+    { date: '11/11/2025', time: '08:30', id: 'A-3001', name: 'Rusty Sumang', dept: 'General', reason: 'Checkup' },
+    { date: '11/11/2025', time: '09:00', id: 'A-3002', name: 'Celina Acas', dept: 'Dental', reason: 'Extraction' }
+  ],
+  incomingEvents: [
+    { name: 'Vaccination Drive', host: 'Health Club', location: 'Auditorium', date: '2025-11-10', time: '09:00' },
+    { name: 'Dental Awareness', host: 'Dental Society', location: 'Room 102', date: '2025-11-12', time: '13:00' }
+  ]
+};
+
+let apptSelectedDate = new Date().toLocaleString('en-PH').split(',')[0]; // local PH date only
+let appointmentsByDate = { ...MOCK.appointmentsByDate };
+let incomingEvents = [...MOCK.incomingEvents];
+
+const API_BASE = 'https://trimex-clinic-production.up.railway.app/api';
+
+/* ======================================================
+   NEW QUEUE LOGIC — EXACT STANDALONE VERSION
+   ====================================================== */
+
+const API_QUEUE = "https://trimex-clinic-production.up.railway.app/api";
+
+let queue = [];
+
+// Fetch queue
+async function fetchQueue() {
+  try {
+    const res = await axios.get(API_QUEUE + "/queue");
+    queue = res.data.filter(p => p.q_isDeleted != 1);
+  } catch (e) {
+    queue = [];  // fallback (nothing)
+  }
+  renderQueueUI();
+}
+function YMDtoMDY(ymd) {
+  const [y, m, d] = ymd.split("-");
+  return `${m}/${d}/${y}`;
+}
+
+// Convert mm/dd/yyyy → yyyy-mm-dd
+function MDYtoYMD(mdy) {
+  const [m, d, y] = mdy.split("/");
+  return `${y}-${m}-${d}`;
+}
+// Render queue + now serving (MATCHES STANDALONE)
+function renderQueueUI() {
+  queue.sort((a,b)=>a.q_num-b.q_num);
+
+  const now = queue.find(p=>p.q_status === 'serving') || queue[0] || null;
+
+  // NOW SERVING PANEL
+  document.getElementById("now-queue-number").textContent = now ? now.q_num : "--";
+  document.getElementById("now-pxname").textContent       = now ? now.px_name : "--";
+  document.getElementById("now-id").textContent           = now ? now.tblPatient_px_id : "--";
+  document.getElementById("now-purpose").textContent      = now ? "(" + now.q_visit_reason + ")" : "";
+  document.getElementById("now-arrival").textContent      = now ? now.px_type : ""; // "Patient student/faculty"
+
+  // QUEUE LIST
+  const cont = document.getElementById("queue-container");
+  cont.innerHTML = "";
+
+  queue.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "queue-item " + (p.q_status === "serving" ? "active" : "");
+
+    div.innerHTML = `
+      <div class="queue-meta">
+        <div style="font-weight:700">${p.q_num}</div>
+        <div style="font-size:11px;">(Que)</div>
+      </div>
+      <div class="queue-body">
+        <h6>${p.px_name}</h6>
+        <div class="small-muted">${p.tblPatient_px_id}</div>
+        <div class="purpose">${p.px_type}</div>
+      </div>
+      <div style="font-weight:600">${p.q_visit_reason}</div>
+    `;
+    cont.appendChild(div);
+  });
+
+  // Button enabling/disabling
+  const nowNum = now ? now.q_num : 1;
+  const firstNum = queue.length ? Math.min(...queue.map(x=>x.q_num)) : 1;
+  const lastNum  = queue.length ? Math.max(...queue.map(x=>x.q_num)) : 1;
+
+  document.getElementById("btn-prev").disabled   = (nowNum === firstNum);
+  document.getElementById("btn-next").disabled   = (nowNum === lastNum);
+  document.getElementById("btn-cancel").disabled = !now;
+}
+
+// ACTIONS: next / prev / cancel
+async function doQueueAction(action) {
+  try {
+    const res = await axios.post(API_QUEUE + "/action", { action });
+    queue = res.data;
+  } catch (e) {
+    // fallback if needed
+  }
+  renderQueueUI();
+}
+
+// Button handlers
+document.getElementById("btn-prev").onclick   = () => doQueueAction("prev");
+document.getElementById("btn-next").onclick   = () => doQueueAction("next");
+document.getElementById("btn-cancel").onclick = () => {
+  if (confirm("Cancel current patient?")) {
+    doQueueAction("cancel");
+  }
+};
+function generateTimeSlots() {
+  const slots = [];
+  const hours = [8,9,10,11,13,14,15,16]; // skip 12 (break time)
+  hours.forEach(h => {
+    const hh = h.toString().padStart(2,'0');
+    const time24 = `${hh}:00`;
+    const ampm = new Date(`2000-01-01T${time24}`).toLocaleTimeString('en-US',{
+      hour:'numeric', minute:'2-digit'
+    }).toLowerCase();
+    slots.push({ time24, ampm });
+  });
+  return slots;
+}
+document.getElementById("appt-date-input").addEventListener("change", async () => {
+  const dateMDY = document.getElementById("appt-date-input").value;  // yyyy-mm-dd from input
+  const dateYMD = dateMDY;  // The input-type="date" is ALREADY Y-M-D
+
+  const timeSelect = document.getElementById("appt-time");
+  timeSelect.innerHTML = `<option value="">Loading...</option>`;
+
+  if (!dateYMD) return;
+
+  // fetch existing appointments for this date
+  const res = await axios.get(`${API_BASE}/patients/appointments`, {
+    params: { date: dateYMD }
+  });
+
+  const occupied = res.data.map(a => a.appt_time);   // ["08:00", "09:00", ...]
+  const slots = generateTimeSlots();
+
+  timeSelect.innerHTML = `<option value="">-- Select Time --</option>`;
+
+  slots.forEach(slot => {
+    if (!occupied.includes(slot.time24)) {
+      let option = document.createElement("option");
+      option.value = slot.time24;
+      option.textContent = slot.ampm;
+      timeSelect.appendChild(option);
+    }
+  });
+
+  if (timeSelect.options.length === 1) {
+    timeSelect.innerHTML = `<option value="">No available times</option>`;
+  }
+});
+document.getElementById("btn-reset-queue").onclick = async () => {
+  const ok = confirm("⚠ Are you sure you want to reset the entire queue?");
+  if (!ok) return;
+
+  try {
+    await axios.delete("https://trimex-clinic-production.up.railway.app/api/queue/reset");
+    alert("Queue has been reset.");
+    fetchQueue();   // refresh UI
+  } catch (err) {
+    alert("Server error — cannot reset queue.", err);
+  }
+};
+
+
+// Initial load
+
+// setInterval(fetchQueue, 4000);
+
+// -------------------------
+// Helper Functions
+// -------------------------
+function setLoading(elId, visible) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.style.display = visible ? 'flex' : 'none';
+}
+
+function addDaysMDY(mdy, days) {
+  const [m, d, y] = mdy.split('/');
+  const dt = new Date(`${y}-${m}-${d}`);
+  dt.setDate(dt.getDate() + days);
+  return dt.toLocaleDateString("en-US"); // mm/dd/yyyy
+}
+
+
+async function fetchAppointments(dateLocalDisplay) {
+  const dateYMD = MDYtoYMD(dateLocalDisplay); 
+  setLoading('appt-loading', true);
+  try {
+    const res = await axios.get(`${API_BASE}/patients/appointments`, {
+      params: { date: dateYMD }
+    });
+
+    if (!res.data) throw new Error("Empty response");
+
+    if (Array.isArray(res.data)) {
+      appointmentsByDate = res.data;
+    } else if (res.data && Array.isArray(res.data.appointments)) {
+      appointmentsByDate = res.data.appointments;
+    } else {
+      appointmentsByDate = [];
+    }
+
+  } catch (err) {
+    console.warn('⚠️ Using mock data for appointments:', err.message);
+    appointmentsByDate = MOCK.appointmentsByDate.filter(a => a.date === dateLocalDisplay) ?? [];
+  } finally {
+    setLoading('appt-loading', false);
+    renderAppointments();
+  }
+}
+
+
+async function fetchEvents() {
+  setLoading('events-loading', true);
+  try {
+    const res = await axios.get(`${API_BASE}/allevents`);
+    if (!res.data) throw new Error("Empty response");
+
+    if (Array.isArray(res.data)) {
+      incomingEvents = res.data;
+    } else if (res.data && Array.isArray(res.data.events)) {
+      incomingEvents = res.data.events;
+    } else {
+      incomingEvents = [];
+    }
+  } catch (err) {
+    console.warn('⚠️ Using mock data for events:', err.message);
+    incomingEvents = [...MOCK.incomingEvents];
+  } finally {
+    setLoading('events-loading', false);
+    renderEvents();
+  }
+}
+
+
+
+
+
+
+
+async function apiCancelAppointment(apptId, dateLocal) {
+  try {
+    await axios.put(`${API_BASE}/patients/appointments/cancel`,{
+      appt_id: apptId
+    });
+    //console.log(`✅ Appointment ${apptId} cancelled via API`);
+    console.log(apptId)
+  } catch (err) {
+    console.warn('⚠️ API cancel appointment failed, removing locally:', err.message);
+  } finally {
+    // remove locally
+    appointmentsByDate = appointmentsByDate.filter(a => a.id !== apptId);
+    fetchAppointments(apptSelectedDate)
+  }
+}
+
+
+
+function renderAppointments() {
+  const wrapper = document.getElementById('appointments-wrapper');
+  wrapper.innerHTML = '';
+  let apptList = appointmentsByDate
+    // v1.5.1 — Sort appointments by 24-hour time
+  apptList = [...apptList].sort((a, b) => {
+    const ta = new Date(`${apptSelectedDate} ${a.appt_time}`);
+    const tb = new Date(`${apptSelectedDate} ${b.appt_time}`);
+    return ta - tb;
+  });
+
+ document.getElementById('appt-date').textContent = apptSelectedDate;
+
+
+  if (!apptList.length) {
+    wrapper.innerHTML = `<div class="appt-row" style="justify-content:center;">No appointments for this date</div>`;
+    return;
+  }
+
+  apptList.forEach(a => {
+    const time12 = new Date(`2000-01-01T${a.appt_time}`)
+    .toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })
+    .toLowerCase();
+    const el = document.createElement('div');
+    el.className = 'appt-row position-relative';
+    el.innerHTML = `
+      <div class="appt-time" id=${a.appt_id}>${time12}</div>
+      <div class="appt-id">${a.px_id}</div>
+      <div class="appt-name" title="${a.px_name}">${a.px_name}</div>
+      <div class="appt-reason">${a.appt_reason}</div>
+      <div class="dot-menu" title="More">&#x22EE;</div>
+    `;
+
+    const dotMenu = el.querySelector('.dot-menu');
+    dotMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // Close other open menus
+      document.querySelectorAll('.appt-menu-dropdown').forEach(m => m.remove());
+
+      const menu = document.createElement('div');
+      menu.className = 'appt-menu-dropdown';
+      menu.innerHTML = `
+        <button class="btn-cancel">Cancel Appointment</button>
+      `;
+      dotMenu.appendChild(menu);
+
+      // Cancel Appointment click
+      // Cancel Appointment click (v1.4.3 — with confirmation prompt)
+      menu.querySelector('.btn-cancel').addEventListener('click', () => {
+        const confirmCancel = confirm(`Are you sure you want to cancel the appointment for ${a.px_name}?`);
+        if (confirmCancel) {
+          apiCancelAppointment(a.appt_id, apptSelectedDate);
+        }
+        menu.remove();
+      });
+
+      
+      // Close when clicking outside
+      document.addEventListener('click', function handler(e2) {
+        if (!el.contains(e2.target)) {
+          menu.remove();
+          document.removeEventListener('click', handler);
+        }
+      });
+    });
+
+    wrapper.appendChild(el);
+  });
+
+}
+
+function renderEvents() {
+  const cont = document.getElementById('events-container');
+  cont.innerHTML = '';
+
+  if (!incomingEvents.length) {
+    cont.innerHTML = `<div class="small-muted text-center py-3">No upcoming events</div>`;
+    return;
+  }
+
+  // v1.5.1 — Sort events by PH date + time
+  const sorted = [...incomingEvents].sort((a, b) => {
+    const da = new Date(a.date + " " + a.time);
+    const db = new Date(b.date + " " + b.time);
+    return da - db;
+  });
+
+  sorted.forEach(ev => {
+    const div = document.createElement('div');
+    div.className = 'event-item';
+    div.style.cursor = "pointer";
+
+    div.addEventListener("click", () => {
+      document.getElementById('ev-title').textContent = ev.event_title;
+      document.getElementById('ev-details').textContent = ev.event_details;
+      document.getElementById('ev-venue').textContent = ev.event_venue;
+      document.getElementById('ev-address').textContent = ev.event_venue_address;
+      document.getElementById('ev-participants').textContent = ev.attendee_type;
+      document.getElementById('ev-departments').textContent = ev.attendee_dept;
+      document.getElementById('ev-datetime').textContent =
+        `${ev.event_date} ${ev.event_time}`;
+
+      const modal = new bootstrap.Modal(document.getElementById('eventDetailsModal'));
+      modal.show();
+    });
+
+    div.innerHTML = `
+      <div class="event-time">
+        ${ev.event_time}<br>
+        <small>${ev.event_date}</small>
+      </div>
+
+      <div class="event-body">
+        <b>${ev.event_title}</b><br>
+      </div>
+
+      <div class="event-host">
+        ${ev.attendee_type}<br>
+        <small>${ev.event_venue}</small>
+      </div>
+    `;
+    cont.appendChild(div);
+  });
+}
+
+
+// ====================================================================
+// 📅 APPOINTMENT DATE NAVIGATION
+// ====================================================================
+(function attachApptDateNav() {
+  const btnPrev = document.getElementById('date-prev');
+  const btnNext = document.getElementById('date-next');
+
+  if (btnPrev) {
+    btnPrev.addEventListener('click', async () => {
+      apptSelectedDate = addDaysMDY(apptSelectedDate, -1);
+      await fetchAppointments(apptSelectedDate);
+
+    });
+  }
+
+  if (btnNext) {
+    btnNext.addEventListener('click', async () => {
+      apptSelectedDate = addDaysMDY(apptSelectedDate, 1);
+      await fetchAppointments(apptSelectedDate);
+    });
+  }
+})();
+
+// ====================================================================
+// 🚀 INIT
+// ====================================================================
+async function init() {
+  await Promise.allSettled([
+    fetchAppointments(apptSelectedDate),
+    fetchEvents(),
+    fetchQueue()
+  ]);
+}
+
+let patientList = [];
+
+document.getElementById('addApptModal').addEventListener('hidden.bs.modal', resetAppointmentForm);
+
+// Bootstrap modal instance
+let addApptModal;
+document.addEventListener('DOMContentLoaded', () => {
+  const modalEl = document.getElementById('addApptModal');
+  addApptModal = new bootstrap.Modal(modalEl);
+});
+
+// Open modal when clicking "Add Appointment"
+document.getElementById('btn-add-appt').addEventListener('click', async () => {
+    resetAppointmentForm();
+
+  // 🔥 NEW: load patient list from DB
+  try {
+    const res = await axios.get(`${API_BASE}/patients/all`);
+    patientList = res.data;
+  } catch (err) {
+    console.warn("⚠ Using fallback patient list:", err.message);
+    patientList = []; // empty fallback (no more hardcoded)
+  }
+
+  addApptModal.show();
+});
+
+
+// Search with autocomplete
+// Search with autocomplete + validation
+const searchInput = document.getElementById('search-patient');
+const suggestionsBox = document.getElementById('search-suggestions');
+const errorBox = document.getElementById('search-error');
+let selectedPatient = null;
+
+searchInput.addEventListener('input', async () => {
+  const query = searchInput.value.trim().toLowerCase();
+  suggestionsBox.innerHTML = '';
+  selectedPatient = null;
+  errorBox.style.display = 'none';
+
+  if (!query) {
+    suggestionsBox.style.display = 'none';
+    return;
+  }
+
+  try {
+    const res = await axios.get(`${API_BASE}/patients/all`);
+    const allPatients = res.data ?? [];
+
+    // FILTER BY USER INPUT
+    const filtered = allPatients.filter(p =>
+      p.px_name.toLowerCase().includes(query) ||
+      p.px_id.toLowerCase().includes(query)
+    );
+
+    showSuggestions(filtered);
+
+  } catch (err) {
+    console.warn('⚠️ Using mock patients for search:', err.message);
+
+    const filtered = patientList.filter(p =>
+      p.px_name.toLowerCase().includes(query) ||
+      p.px_id.toLowerCase().includes(query)
+    );
+
+    showSuggestions(filtered);
+  }
+});
+
+
+function showSuggestions(results) {
+  suggestionsBox.innerHTML = '';
+  if (!results.length) {
+    suggestionsBox.style.display = 'none';
+    return;
+  }
+
+  results.forEach(p => {
+    const item = document.createElement('button');
+    item.className = 'list-group-item list-group-item-action';
+    item.textContent = `${p.px_name} (${p.px_id})`;
+    item.addEventListener('click', () => {
+      document.getElementById('appt-pxid').value = p.px_id;
+      searchInput.value = p.px_name;
+      selectedPatient = p;
+      suggestionsBox.style.display = 'none';
+      errorBox.style.display = 'none';
+    });
+    suggestionsBox.appendChild(item);
+  });
+
+  suggestionsBox.style.display = 'block';
+}
+function resetAppointmentForm() {
+  document.getElementById('search-patient').value = '';
+  document.getElementById('search-suggestions').style.display = 'none';
+  document.getElementById('appt-pxid').value = '';
+  document.getElementById('appt-reason').value = '';
+
+  // RESET DATE & TIME FIELDS
+  document.getElementById('appt-date-input').value = '';
+  const timeSelect = document.getElementById('appt-time');
+  timeSelect.innerHTML = `<option value="">-- Select Time --</option>`;
+
+  // Clear selected patient state
+  selectedPatient = null;
+}
+
+
+    // ========================================================
+
+document.getElementById('btn-save-appt').addEventListener('click', async () => {
+
+  const dateYMD = document.getElementById('appt-date-input').value; // yyyy-mm-dd
+  const dateDisplay = YMDtoMDY(dateYMD); // show in UI
+
+  const time = document.getElementById('appt-time').value;
+  const reason = document.getElementById('appt-reason').value.trim();
+  const px_id = document.getElementById('appt-pxid').value.trim();
+
+  if (!selectedPatient) {
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  if (!dateYMD || !time || !reason) {
+    alert("Please complete all fields.");
+    return;
+  }
+
+  const payload = {
+    id: px_id,
+    date: dateYMD,
+    time,
+    reason
+  };
+
+  try {
+
+    await axios.post(`${API_BASE}/patients/appointments/add`, payload);
+    console.log("✅ Appointment added");
+
+    // ========================================================
+    // 📧 SEND EMAIL NOW USING EmailJS
+    // ========================================================
+    const templateParams = {
+      patient_name: selectedPatient.px_name,
+      patient_email: selectedPatient.px_email,
+      appointment_date: `${dateDisplay} ${time}`,
+      reason,
+    };
+
+    emailjs.send("service_kt4ldzw", "template_5085x1p", templateParams)
+      .then(() => console.log("📧 Email sent successfully"))
+      .catch(err => console.error("❌ Email send error:", err));
+  
+  } catch (err) {
+
+    if (err.response?.data?.error === "FULL_DAY") {
+      alert("⚠ This date already has 7 appointments.");
+    }
+    else if (err.response?.data?.error === "DUPLICATE") {
+      alert("⚠ This patient already has an appointment for this date.");
+    }
+    else if (err.response?.data?.error === "TIME_OCCUPIED") {
+      alert("⚠ This time slot is already taken.");
+    }
+    else {
+      alert("Server error. Please try again.");
+    }
+
+    return;
+  }
+  resetAppointmentForm();
+  addApptModal.hide();
+  fetchAppointments(apptSelectedDate);
+});
+
+
+
+
+/* ======================================================
+   v1.5 — Add Event Modal Logic
+   ====================================================== */
+document.getElementById('btn-add-event').addEventListener('click', () => {
+  const modal = new bootstrap.Modal(document.getElementById('addEventModal'));
+  modal.show();
+});
+
+// Department checkbox logic
+document.querySelectorAll('.dept-check').forEach(cb => {
+  cb.addEventListener('change', () => {
+
+    const allCB = document.getElementById('dept-all');
+    const others = [...document.querySelectorAll('.dept-check')].filter(c => c !== allCB);
+
+    if (cb === allCB && allCB.checked) {
+      // Check all other boxes
+      others.forEach(c => c.checked = true);
+    }
+
+    if (cb !== allCB && !cb.checked) {
+      // Uncheck ALL DEPARTMENTS if any single dept is unchecked
+      allCB.checked = false;
+    }
+
+    // If all departments checked manually, check ALL DEPARTMENTS
+    if (others.every(c => c.checked)) {
+      allCB.checked = true;
+    }
+  });
+});
+
+// Save Event Handler
+// Save Event Handler (v1.5 — API Ready + PH Time)
+document.getElementById('save-event-btn').addEventListener('click', async () => {
+
+  const dt = document.getElementById('event-datetime').value;
+  const title = document.getElementById('event-title').value;
+  const details = document.getElementById('event-details').value;
+  const venue = document.getElementById('event-venue').value;
+  const address = document.getElementById('event-address').value;
+  const participants = document.getElementById('event-participants').value;
+  // v1.5.2 - Simple required field validation
+  const deptChecks = document.querySelectorAll('.dept-check:checked');
+
+  if (!dt || !title.trim() || !venue.trim() || deptChecks.length === 0) {
+    alert("Please complete all fields before saving the event.");
+    return; // Stop saving
+  }
+
+
+  // Gather departments
+  let deptValues = [];
+  document.querySelectorAll('.dept-check:checked').forEach(cb => {
+    deptValues.push(cb.value);
+  });
+
+  const deptResult = deptValues.includes("ALL DEPARTMENTS")
+    ? "ALL DEPARTMENTS"
+    : deptValues.join(", ");
+
+  // Convert datetime-local → Philippine Date + Philippine Time
+  const dtObj = new Date(dt);
+
+  const phDate = dtObj.toLocaleString("en-PH").split(",")[0]; // MM/DD/YYYY
+  const phTime = dtObj.toLocaleTimeString("en-PH", { hour12: false, hour: "2-digit", minute: "2-digit" });
+
+  const eventPayload = {
+    name: title,
+    details: details,
+    location: venue,
+    address: address,
+    participants: participants,
+    departments: deptResult,
+    date: phDate,
+    time: phTime
+  };
+
+  try {
+    // TRY API FIRST
+    const res = await axios.post(`${API_BASE}/events/add`, eventPayload);
+    console.log("Event saved via API:", res.data);
+
+    // Ensure frontend updates
+    await fetchEvents();
+        // ========================================================
+    // 📧 SEND EMAIL TO PARTICIPANTS
+    // ========================================================
+    try {
+      // 1. Load patient list from backend
+      const patientRes = await axios.get(`${API_BASE}/medrec/patients`);
+      const allPatients = patientRes.data;
+
+      // 2. Filter recipients based on participants + departments
+      const targetType = participants;  // student / faculty / all
+      const targetDept = deptResult;    // "ALL DEPARTMENTS" or CSV list
+
+      let recipients = allPatients.filter(p => p.px_email);
+
+      // Filter by type
+      if (targetType !== "all") {
+        recipients = recipients.filter(p => p.px_type.toLowerCase() === targetType);
+      }
+
+      // Filter by department
+      if (targetDept !== "ALL DEPARTMENTS") {
+        const deptList = targetDept.split(",").map(d => d.trim());
+        recipients = recipients.filter(p => deptList.includes(p.px_dept));
+      }
+
+      console.log("📧 Target recipients:", recipients.length);
+
+      // 3. Send email one-by-one
+      for (const r of recipients) {
+        const params = {
+          patient_name: r.px_name,
+          patient_email: r.px_email,
+          event_title: title,
+          event_details: details,
+          event_date: phDate,
+          event_time: phTime,
+          event_venue: venue
+        };
+
+        emailjs.send("service_kt4ldzw", "template_5kvjxqd", params)
+          .then(() => console.log("📨 Sent to", r.px_email))
+          .catch(e => console.error("Email error →", r.px_email, e));
+      }
+
+    } catch (e) {
+      console.error("❌ Event email send failed:", e);
+    }
+
+
+  } catch (err) {
+    console.warn("⚠️ API unavailable, using mock fallback:", err.message);
+
+    // FALLBACK TO MOCK DATA
+    incomingEvents.push(eventPayload);
+    console.log(eventPayload)
+    renderEvents();
+  }
+
+  // Close modal
+  resetEventForm();
+  bootstrap.Modal.getInstance(document.getElementById('addEventModal')).hide();
+
+});
+// v1.5.1 — Reset Add Event Modal fields
+function resetEventForm() {
+  document.getElementById('event-datetime').value = '';
+  document.getElementById('event-title').value = '';
+  document.getElementById('event-details').value = '';
+  document.getElementById('event-venue').value = '';
+  document.getElementById('event-address').value = '';
+  document.getElementById('event-participants').value = 'ALL - STUDENT, FACULTY';
+
+  // Uncheck all department checkboxes
+  document.querySelectorAll('.dept-check').forEach(cb => cb.checked = false);
+}
+// v1.5.1 — Clear modal when Cancel is clicked
+document.querySelector('#addEventModal .btn-secondary')
+  .addEventListener('click', resetEventForm);
+// v1.5.1 — Clear modal on any hide action
+document.getElementById('addEventModal')
+  .addEventListener('hidden.bs.modal', resetEventForm);
+
+// Initialize the app after attaching handlers
+// v1.5.3 — Generate today's date as min (no time restriction)
+function getTodayMinDate() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+// v1.5.3 — Prevent selecting past dates (date only)
+const eventDT = document.getElementById('event-datetime');
+if (eventDT) eventDT.min = getTodayMinDate() + "T00:00";
+
+// Appointments datetime
+const apptDT = document.getElementById('appt-datetime');
+if (apptDT) apptDT.min = getTodayMinDate() + "T00:00";
+
+/* ======================================================
+   v1.5.4 — Refresh Button
+   Refreshes queue, appointments, events
+   ====================================================== */
+document.getElementById('btn-refresh').addEventListener('click', async () => {
+  console.log("🔄 Refreshing data...");
+
+  setLoading('queue-loading', true);
+  setLoading('appt-loading', true);
+  setLoading('events-loading', true);
+
+  await Promise.allSettled([
+    fetchAppointments(apptSelectedDate),
+    fetchEvents(),
+    fetchQueue()
+  ]);
+
+  console.log("✅ All data refreshed");
+});
+// v1.5.7 — Auto scroll queue to active item
+function scrollToActiveQueue() {
+  const activeItem = document.querySelector('.queue-item.active');
+  if (activeItem) {
+    activeItem.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+  }
+}
+
+init();
+</script>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Accounts List</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    #accountsTable td, 
+#accountsTable th {
+    text-align: center;
+    vertical-align: middle;
+}
+  </style>
+</head>
+
+<body>
+<div class="container-fluid mt-4 px-3">
+
+
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Accounts</h3>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">Add Account</button>
+  </div>
+
+  <table class="table table-bordered table-hover bg-white">
+    <thead style="background:#4a4a4a; color:white; text-align:center;">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Birthday</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Position</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody id="accountsTable"></tbody>
+  </table>
+</div>
+
+<!-- ADD ACCOUNT MODAL -->
+<div class="modal fade" id="addModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Add Account</h5>
+      </div>
+
+      <div class="modal-body">
+
+        <label class="form-label">Account ID</label>
+        <input id="add_acc_id" class="form-control mb-2">
+
+        <label class="form-label">Name</label>
+        <input id="add_acc_name" class="form-control mb-2">
+
+        <label class="form-label">Birthday</label>
+        <input id="add_acc_bday" type="date" class="form-control mb-2">
+
+        <label class="form-label">Phone Number</label>
+        <input id="add_acc_pnum" class="form-control mb-2" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+        <label class="form-label">Email</label>
+        <input id="add_acc_email" type="email" class="form-control mb-2">
+
+        <label class="form-label">Password</label>
+        <input id="add_acc_password" type="password" class="form-control mb-2">
+
+        <label class="form-label">Role</label>
+        <select id="add_acc_role" class="form-select mb-2">
+          <option value="">Select role</option>
+          <option value="admin">Admin</option>
+          <option value="user">User</option>
+        </select>
+
+        <label class="form-label">Position</label>
+        <input id="add_acc_position" class="form-control mb-2">
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-primary" onclick="addAccount()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- EDIT ACCOUNT MODAL -->
+<div class="modal fade" id="editModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Account</h5>
+      </div>
+
+      <div class="modal-body">
+
+        <input id="edit_acc_status" type="hidden"> <!-- preserve status -->
+
+        <label class="form-label">Account ID (Read-only)</label>
+        <input id="edit_acc_id" class="form-control mb-2" disabled>
+
+        <label class="form-label">Name</label>
+        <input id="edit_acc_name" class="form-control mb-2">
+
+        <label class="form-label">Birthday</label>
+        <input id="edit_acc_bday" type="date" class="form-control mb-2">
+
+        <label class="form-label">Phone Number</label>
+        <input id="edit_acc_pnum" class="form-control mb-2"
+          inputmode="numeric" pattern="[0-9]*"
+          oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+        <label class="form-label">Email</label>
+        <input id="edit_acc_email" type="email" class="form-control mb-2">
+
+        <label class="form-label">Role</label>
+        <select id="edit_acc_role" class="form-select mb-2">
+          <option value="admin">Admin</option>
+          <option value="user">User</option>
+        </select>
+
+        <label class="form-label">Position</label>
+        <input id="edit_acc_position" class="form-control mb-2">
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button class="btn btn-success" onclick="saveEdit()">Update</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<script>
+const backendURL = "https://trimex-clinic-production.up.railway.app"; 
+let accountsData = []; // stored so we can check roles on delete
+
+// Load accounts
+async function loadAccounts() {
+  try {
+    const res = await axios.get(`${backendURL}/api/accounts`);
+    accountsData = res.data || [];
+    renderTable(accountsData);
+  } catch (err) {
+    console.error("Failed to load accounts:", err);
+    alert("Unable to load accounts.");
+  }
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById("accountsTable");
+  tbody.innerHTML = "";
+
+  data
+    .filter(acc => Number(acc.acc_status) === 1)
+    .forEach(acc => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${escapeHtml(acc.acc_id)}</td>
+          <td>${escapeHtml(acc.acc_name)}</td>
+          <td>${escapeHtml(acc.acc_bday || '')}</td>
+          <td>${escapeHtml(acc.acc_pnum || '')}</td>
+          <td>${escapeHtml(acc.acc_email || '')}</td>
+          <td>${escapeHtml(acc.acc_role || '')}</td>
+          <td>${escapeHtml(acc.acc_position || '')}</td>
+          <td>
+            <button class="btn btn-sm btn-warning me-1" onclick='openEdit(${JSON.stringify(acc)})'>✏️</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteAcc('${acc.acc_id}')">🗑️</button>
+          </td>
+        </tr>`;
+    });
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// Add account
+async function addAccount() {
+  const acc = {
+    acc_id: add_acc_id.value.trim(),
+    acc_name: add_acc_name.value.trim(),
+    acc_bday: add_acc_bday.value,
+    acc_pnum: add_acc_pnum.value.trim(),
+    acc_email: add_acc_email.value.trim(),
+    acc_password: add_acc_password.value.trim(),
+    acc_role: add_acc_role.value.trim(),
+    acc_position: add_acc_position.value.trim()
+  };
+
+  for (const key in acc) {
+    if (acc[key] === "") {
+      alert("Please fill out all fields.");
+      return;
+    }
+  }
+
+  try {
+    await axios.post(`${backendURL}/api/accounts`, acc);
+    loadAccounts();
+    bootstrap.Modal.getInstance(document.getElementById("addModal"))?.hide();
+
+    add_acc_id.value = "";
+    add_acc_name.value = "";
+    add_acc_bday.value = "";
+    add_acc_pnum.value = "";
+    add_acc_email.value = "";
+    add_acc_password.value = "";
+    add_acc_role.value = "";
+    add_acc_position.value = "";
+  } catch (err) {
+    console.error("Add account failed:", err);
+    alert("Failed to add account.");
+  }
+}
+
+// Edit modal
+function openEdit(acc) {
+  const loggedUser = JSON.parse(localStorage.getItem("userInfo"));
+
+  // ADMIN PROTECTION: cannot edit other admins except yourself
+  if (acc.acc_role.toLowerCase() === "admin" && acc.acc_id !== loggedUser.acc_id) {
+    alert("You cannot edit another Admin account.");
+    return;
+  }
+
+  // Fill edit modal
+  document.getElementById("edit_acc_id").value = acc.acc_id;
+  document.getElementById("edit_acc_name").value = acc.acc_name || "";
+  document.getElementById("edit_acc_bday").value = acc.acc_bday || "";
+  document.getElementById("edit_acc_pnum").value = acc.acc_pnum || "";
+  document.getElementById("edit_acc_email").value = acc.acc_email || "";
+  document.getElementById("edit_acc_role").value = acc.acc_role || "";
+  document.getElementById("edit_acc_position").value = acc.acc_position || "";
+  document.getElementById("edit_acc_status").value = acc.acc_status || 1;
+
+  new bootstrap.Modal(document.getElementById("editModal")).show();
+}
+
+// Save Edit
+async function saveEdit() {
+  const id = document.getElementById("edit_acc_id").value;
+  const loggedIn = localStorage.getItem("acc_id");
+
+  const acc = {
+    acc_name: edit_acc_name.value.trim(),
+    acc_bday: edit_acc_bday.value,
+    acc_pnum: edit_acc_pnum.value.trim(),
+    acc_email: edit_acc_email.value.trim(),
+    acc_role: edit_acc_role.value.trim(),
+    acc_position: edit_acc_position.value.trim(),
+    acc_status: Number(edit_acc_status.value)
+  };
+
+  for (const key in acc) {
+    if (acc[key] === "" || acc[key] === null) {
+      alert("Please complete all fields.");
+      return;
+    }
+  }
+
+  try {
+    await axios.put(`${backendURL}/api/accounts/${encodeURIComponent(id)}`, acc);
+    loadAccounts();
+    bootstrap.Modal.getInstance(document.getElementById("editModal"))?.hide();
+  } catch (err) {
+    console.error("Update failed:", err);
+    alert("Failed to update account.");
+  }
+}
+
+// Delete Account
+async function deleteAcc(id) {
+  const loggedUser = JSON.parse(localStorage.getItem("userInfo"));
+
+  // RULE 1: cannot delete self
+  if (id === loggedUser.acc_id) {
+    alert("You cannot deactivate your own account.");
+    return;
+  }
+
+  // get target account
+  const target = accountsData.find(a => a.acc_id === id);
+
+  // RULE 2: cannot delete other admin accounts
+  if (target && target.acc_role.toLowerCase() === "admin") {
+    alert("You cannot deactivate an Admin account.");
+    return;
+  }
+
+  if (!confirm("Are you sure you want to deactivate this account?")) return;
+
+  try {
+    await axios.patch(`${backendURL}/api/accounts/${encodeURIComponent(id)}/deactivate`);
+    loadAccounts();
+  } catch (err) {
+    console.error("Delete failed:", err);
+    alert("Failed to deactivate account.");
+  }
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadAccounts();
+});
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

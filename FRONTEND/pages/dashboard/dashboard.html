@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <style>
+    body { background-color: #f8f9fa; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    h1 { text-align: center; margin-top: 20px; margin-bottom: 20px; }
+    .card-value { font-size: 1.6rem; font-weight: 600; color: #0d6efd; }
+    .chart-card { background: #fff; border-radius: 0.75rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 25px; }
+    canvas { max-height: 300px; }
+    #currentRange { text-align: center; margin-bottom: 25px; font-style: italic; color: #555; }
+    @media (max-width: 768px) { h1 { font-size: 1.5rem; } .card-value { font-size: 1.3rem; } }
+/* A4 Print Settings */
+@media print {
+    body {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        margin: 0;
+        padding: 0;
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+
+    /* Hide everything except the charts */
+    body * {
+        visibility: hidden;
+    }
+
+    #charts-print-area, #charts-print-area * {
+        visibility: visible;
+    }
+
+    #charts-print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="container-fluid px-3 px-md-5">
+    <h1>School Clinic Dashboard</h1>
+
+    <!-- Date Filter -->
+    <div class="row mb-4">
+      <div class="col-md-4">
+        <label for="startDate" class="form-label">Start Date</label>
+        <input type="date" id="startDate" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label for="endDate" class="form-label">End Date</label>
+        <input type="date" id="endDate" class="form-control">
+      </div>
+      <div class="col-md-4 d-flex align-items-end gap-2">
+        
+        <button class="btn btn-primary w-50" id="filterBtn">Apply Filter</button>
+        <button class="btn btn-secondary w-50" id="clearBtn">Clear Filter</button>
+        <button class="btn btn-info w-50" id="printBtn">Print</button>
+      </div>
+    </div>
+
+    <!-- Static Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="card text-center shadow-sm">
+          <div class="card-body">
+            <h6 class="card-title text-muted">Queued Patients Today</h6>
+            <div class="card-value" id="patientsCount">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4">
+        <div class="card text-center shadow-sm">
+          <div class="card-body">
+            <h6 class="card-title text-muted">Appointments Today</h6>
+            <div class="card-value" id="appointmentsCount">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4">
+        <div class="card text-center shadow-sm">
+          <div class="card-body">
+            <h6 class="card-title text-muted">Low Stock Items</h6>
+            <div class="card-value" id="lowStockItems">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Current Range Label -->
+    <div id="currentRange">Currently Showing Data: </div>
+    <div id="charts-print-area">
+    <!-- Charts -->
+    <div class="row">
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h5 class="mb-3 text-center">Common Reasons for Visits</h5>
+          <canvas id="reasonsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h5 class="mb-3 text-center">Top Used Medicines</h5>
+          <canvas id="usedMedChart"></canvas>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h5 class="mb-3 text-center">Patient Visits Over the Week</h5>
+          <canvas id="visitsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h5 class="mb-3 text-center">Visits Per Department</h5>
+          <canvas id="deptChart"></canvas>
+        </div>
+      </div>
+
+      <div class="col-lg-6 mx-auto">
+        <div class="chart-card">
+          <h5 class="mb-3 text-center">Patient Gender Comparison</h5>
+          <canvas id="genderChart"></canvas>
+        </div>
+      </div>
+    </div>
+    </div> <!-- End of charts-print-area -->
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // ---------------- MOCK DATA ----------------
+    const mockData = {
+      patients: [
+        { id: 1, name: "John Doe", gender: "Male", department: "CCS", reason: "Headache", date: "2025-11-10" },
+        { id: 2, name: "Jane Smith", gender: "Female", department: "CBS", reason: "Fever", date: "2025-11-11" },
+        { id: 3, name: "Mike Cruz", gender: "Male", department: "CAS", reason: "Cough", date: "2025-11-12" },
+        { id: 4, name: "Anna Lee", gender: "Female", department: "CCS", reason: "Injury", date: "2025-11-11" },
+        { id: 5, name: "Ben Torres", gender: "Male", department: "CBS", reason: "Stomachache", date: "2025-11-13" },
+        { id: 6, name: "Mary Joy", gender: "Female", department: "CAS", reason: "Fever", date: "2025-11-14" },
+        { id: 7, name: "Alex Rey", gender: "Male", department: "CCS", reason: "Headache", date: "2025-11-11" }
+      ],
+      appointments: [
+        { id: 1, patientName: "Luke Sky", date: "2025-11-03" },
+        { id: 2, patientName: "Leia Organa", date: "2025-11-03" },
+        { id: 3, patientName: "Han Solo", date: "2025-11-02" }
+      ],
+      inventory: [
+        { item: "Paracetamol", quantity: 5 },
+        { item: "Cough Syrup", quantity: 15 },
+        { item: "Bandages", quantity: 2 },
+        { item: "Ointment", quantity: 20 },
+        { item: "Antibiotic", quantity: 4 }
+      ],
+      usedMedicines: [
+        { name: "Paracetamol", used: 90 },
+        { name: "Cough Syrup", used: 75 },
+        { name: "Bandages", used: 50 },
+        { name: "Ointment", used: 35 },
+        { name: "Antibiotic", used: 20 }
+      ]
+    };
+document.getElementById("printBtn").addEventListener("click", () => {
+    window.print();
+});
+
+    // ---------------- CHART INITIALIZATION ----------------
+    let charts = {};
+   const API_BASE = "https://trimex-clinic-production.up.railway.app";
+    function initCharts() {
+  // Destroy charts if they exist to prevent "canvas already in use" error
+  if (charts.reasons) charts.reasons.destroy();
+  if (charts.medicines) charts.medicines.destroy();
+  if (charts.visits) charts.visits.destroy();
+  if (charts.department) charts.department.destroy();
+  if (charts.gender) charts.gender.destroy();
+  const noLegend = {
+        plugins: {
+            legend: { display: false }
+        }
+    };
+
+  // Re-create charts
+  charts.reasons = new Chart(document.getElementById("reasonsChart"), { type: "pie" });
+  charts.medicines = new Chart(document.getElementById("usedMedChart"), { type: "bar", options: { ...noLegend,indexAxis: "y" } });
+  charts.visits = new Chart(document.getElementById("visitsChart"), {  options: noLegend, type: "bar" });
+  charts.department = new Chart(document.getElementById("deptChart"), { type: "doughnut" });
+  charts.gender = new Chart(document.getElementById("genderChart"), { type: "doughnut" });
+}
+
+
+    // ---------------- UTILITIES ----------------
+    function getLastWeekRange() {
+      const today = new Date();
+      const dayOfWeek = today.getDay();
+      const lastSunday = new Date(today);
+      lastSunday.setDate(today.getDate() - dayOfWeek);
+      const lastMonday = new Date(lastSunday);
+      lastMonday.setDate(lastSunday.getDate() - 6);
+      const fmt = d => d.toISOString().split("T")[0];
+      return { start: fmt(lastMonday), end: fmt(lastSunday) };
+    }
+
+    function formatDateRangeDisplay(start, end) {
+      const opts = { month: "short", day: "numeric", year: "numeric" };
+      document.getElementById("currentRange").textContent =
+        `Currently Showing Data: ${new Date(start).toLocaleDateString(undefined, opts)} – ${new Date(end).toLocaleDateString(undefined, opts)}`;
+    }
+
+    // ---------------- API-LIKE FUNCTIONS ----------------
+    async function fetchPatients(start, end) {
+      try {
+        // Example future API call:
+        // const res = await axios.get(`/api/patients?start=${start}&end=${end}`);
+        // return res.data;
+        return mockData.patients.filter(p => p.date >= start && p.date <= end);
+      } catch (err) {
+        console.error("Error fetching patients:", err);
+        return [];
+      }
+    }
+
+    async function fetchAppointments() {
+      try {
+        // const res = await axios.get("/api/appointments/today");
+        // return res.data;
+        return mockData.appointments;
+      } catch (err) {
+        console.error("Error fetching appointments:", err);
+        return [];
+      }
+    }
+
+    async function fetchInventory() {
+      try {
+        // const res = await axios.get("/api/inventory");
+        // return res.data;
+        return mockData.inventory;
+      } catch (err) {
+        console.error("Error fetching inventory:", err);
+        return [];
+      }
+    }
+
+    async function fetchUsedMedicines() {
+      try {
+        // const res = await axios.get("/api/medicines/used");
+        // return res.data;
+        return mockData.usedMedicines;
+      } catch (err) {
+        console.error("Error fetching used medicines:", err);
+        return [];
+      }
+    }
+    async function fetchPatientsToday() {
+      try {
+        const res = await axios.get(`${API_BASE}/api/dashboard/patients/today`);
+        return res.data[0].totalPatients;
+      } catch (err) {
+        console.error("Error fetching patient count:", err);
+        return [];
+      }
+    }
+    async function fetchApptToday() {
+      const today = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+      try {
+        const res = await axios.get(`${API_BASE}/api/dashboard/appt/today`);
+        return res.data[0].totalAppt;
+      } catch (err) {
+        console.error("Error fetching appt count:", err);
+
+        return [];
+      }
+    }
+    async function fetchLowStockItems() {
+      try {
+        const res = await axios.get(`${API_BASE}/api/dashboard/items/lowstock`);
+        const lowStockCount = res.data.length;
+        return lowStockCount;
+      } catch (err) {
+        console.error("Error fetching appt count:", err);
+
+        return [];
+      }
+    }
+    // ---------------- DASHBOARD LOGIC ----------------
+    async function updateStaticCards() {
+      const today = new Date().toISOString().split("T")[0];
+      const patients = await fetchPatientsToday();
+      const appointments = await fetchApptToday();
+      const lowStockItems = await fetchLowStockItems();
+
+      document.getElementById("patientsCount").textContent = patients;
+      document.getElementById("appointmentsCount").textContent = appointments;
+      document.getElementById("lowStockItems").textContent = lowStockItems;
+    }
+    // Replace mockData.patients with real backend data
+    async function loadRealVisitData() {
+      try {
+        const res = await axios.get(`${API_BASE}/api/dashboard/visits`);
+        mockData.patients = res.data;   // <-- REPLACE MOCK DATA
+        console.log("Loaded real visit data:", mockData.patients);
+      } catch (err) {
+        console.error("Failed to load real visit data:", err);
+      }
+    }
+    async function fetchRealCharts(start, end) {
+    try {
+        const res = await axios.get(
+            `${API_BASE}/api/dashboard/charts?start=${start}&end=${end}`
+        );
+        return res.data;  
+    } catch (err) {
+        console.error("Error fetching real dashboard charts:", err);
+        return null;
+    }
+}
+const MED_COLORS = [
+    "#007bff", // blue
+    "#28a745", // green
+    "#ffc107", // yellow
+    "#dc3545", // red
+    "#6f42c1", // purple
+    "#20c997", // teal
+    "#fd7e14", // orange
+    "#6610f2", // indigo
+    "#17a2b8", // cyan
+    "#e83e8c", // pink
+    "#343a40", // dark gray
+    "#6c757d"  // light gray
+];
+
+   async function updateCharts(start, end) {
+
+    const chartData = await fetchRealCharts(start, end);
+    if (!chartData) return;
+    
+    // 1. COMMON REASONS
+    charts.reasons.data = {
+        labels: chartData.reasons.map(r => r.reason),
+        datasets: [{
+            data: chartData.reasons.map(r => r.count),
+            backgroundColor: ["#36a2eb","#ff6384","#ffcd56","#4bc0c0","#9966ff","#ff9f40"]
+        }]
+    };
+    
+
+    // 2. USED MEDICINES
+   charts.medicines.data = {
+    labels: chartData.usedMedicines.map(m => m.item_name),
+    datasets: [{
+        data: chartData.usedMedicines.map(m => m.used),
+        backgroundColor: MED_COLORS.slice(0, chartData.usedMedicines.length)
+    }]
+};
+
+
+
+    // 3. VISITS PER DAY
+    charts.visits.data = {
+        labels: chartData.visitsPerDay.map(v => v.date),
+        datasets: [{
+            data: chartData.visitsPerDay.map(v => v.count),
+            backgroundColor: "#4bc0c0"
+        }]
+    };
+
+
+    // 4. DEPARTMENT VISITS
+    charts.department.data = {
+        labels: chartData.deptCounts.map(d => d.dept),
+        datasets: [{
+            data: chartData.deptCounts.map(d => d.count),
+            backgroundColor: ["#ff9f40","#36a2eb","#9966ff","#4bc0c0","#ff6384"]
+        }]
+    };
+
+
+    // 5. GENDER DISTRIBUTION
+    charts.gender.data = {
+        labels: chartData.genderCounts.map(g => g.gender),
+        datasets: [{
+            data: chartData.genderCounts.map(g => g.count),
+            backgroundColor: ["#0d6efd","#ff6384"]
+        }]
+    };
+
+    for (let c in charts) charts[c].update();
+    formatDateRangeDisplay(start, end);
+}
+
+
+
+    // ---------------- MAIN ----------------
+    initCharts();
+
+    async function initDashboard() {
+    initCharts();
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    document.getElementById("endDate").setAttribute("max", todayStr);
+
+    // 🔥 Load real visit log dataset
+    await loadRealVisitData();
+
+    const defaultRange = getLastWeekRange();
+    document.getElementById("startDate").value = defaultRange.start;
+    document.getElementById("endDate").value = defaultRange.end;
+
+    updateStaticCards();
+    updateCharts(defaultRange.start, defaultRange.end);
+}
+
+initDashboard();  // <-- Start everything
+
+
+
+    document.getElementById("filterBtn").addEventListener("click", () => {
+      const start = document.getElementById("startDate").value;
+      const end = document.getElementById("endDate").value;
+      if (start && end && start <= end) updateCharts(start, end);
+      else alert("Please select a valid date range.");
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      const range = getLastWeekRange();
+      document.getElementById("startDate").value = range.start;
+      document.getElementById("endDate").value = range.end;
+      updateCharts(range.start, range.end);
+    });
+  </script>
+</body>
+</html>

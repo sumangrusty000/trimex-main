@@ -1,0 +1,1449 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>School Clinic - Medical Records</title>
+
+  <!-- Bootstrap CSS (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {background: #f8f9fa; }
+    .card { box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+    #patientsTable td, #patientsTable th { vertical-align: middle; }
+    .small-muted { font-size: .85rem; color: #6c757d; }
+    /* FEv1.4 — Medical Record Grid Layout */
+    .form-section {
+        border: 2px solid #000;
+        padding: 0;
+        margin-top: 25px;
+    }
+
+    .form-header {
+        background: #fff;
+        border-bottom: 2px solid #000;
+        font-weight: bold;
+        padding: 5px 10px;
+    }
+
+    .grid-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .grid-table td, .grid-table th {
+        border: 1px solid #000;
+        padding: 6px;
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .sub-label {
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    .section-title {
+        font-weight: bold;
+        padding: 5px;
+        border-bottom: 2px solid #000;
+        font-size: 16px;
+    }
+
+    .section-container {
+        padding: 10px;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container-fluid p-0">
+    <div class="d-flex align-items-center mb-4">
+      <h1 class="h3 me-auto">Clinic — Patient Records</h1>
+      <!-- <button id="refreshBtn" class="btn btn-outline-primary me-2">Refresh</button>
+      <button id="addMock" class="btn btn-outline-success">Add Mock Patient</button> -->
+    </div>
+
+    <div class="card w-100">
+      <div class="card-body" style="width: 100%; padding: 5px;">
+        <div id="statusBar" class="mb-3 small-muted">Status: <span id="statusText">idle</span></div>
+
+        <div class="table-responsive">
+          <table class="table table-hover table-bordered" id="patientsTable">
+            <thead class="table-light">
+              <tr>
+                <th>ID No.</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody id="patientsTbody">
+              <!-- rendered rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="text-center py-4 text-muted d-none">
+          No patients to show — click <strong>Refresh</strong> or add a mock patient.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEv1.3 Medical Record Form (hidden by default) -->
+  <div id="medicalFormPage" 
+     style="position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; overflow-y: auto; padding: 20px;
+            display: none; z-index: 9999;">
+
+      <div class="d-flex align-items-center mb-4">
+        <button id="backToTableBtn" class="btn btn-outline-secondary me-3">← Back</button>
+        <h2 class="flex-grow-1 text-center m-0">MEDICAL EXAMINATION RECORD</h2>
+      </div>
+
+
+      <!-- HIDDEN PATIENT ID -->
+      <input type="hidden" id="patientIdField">
+
+      <!-- BASIC TOP FIELDS -->
+      <div class="row g-2 mb-3">
+
+        <div class="col-md-4">
+          <label>Date of Visit</label>
+          <select id="visitDateSelect" class="form-control"></select>
+        </div>
+
+        <div class="col-md-4">
+          <label>Name</label>
+          <input id="patientName" type="text" class="form-control">
+        </div>
+
+        <div class="col-md-2 d-flex align-items-start" id="yearLevelContainer">
+          <div style="flex:1">
+            <label>Year Level</label>
+            <select id="yrlevel" class="form-control">
+              <option value="Grade 11">Grade 11</option>
+              <option value="Grade 12">Grade 12</option>
+              <option value="1st year">1st year</option>
+              <option value="2nd year">2nd year</option>
+              <option value="3rd year">3rd year</option>
+              <option value="4th year">4th year</option>
+            </select>
+          </div>
+
+          <!-- + New Record button -->
+          <div class="d-flex" style="margin-left:8px; margin-top:24px; gap:6px;">
+                <button id="newRecordBtn" class="btn btn-outline-primary">+ New Record</button>
+
+                <!-- NEW FILES BUTTON -->
+                <button id="filesBtn" class="btn btn-outline-secondary">📁 Files</button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3">
+
+        <div class="col-md-6">
+          <label>Address</label>
+          <input id="patientAddress" type="text" class="form-control">
+        </div>
+
+        <div class="col-md-3">
+          <label>Patient Type</label>
+          <select id="patientType" class="form-control">
+            <option>student</option>
+            <option>faculty</option>
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label>Birthdate</label>
+          <input id="birthdate" type="date" class="form-control">
+        </div>
+
+      </div>
+
+
+      <!-- ======================= HISTORY ======================= -->
+      <div class="form-section">
+        <div class="form-header">HISTORY</div>
+        <table class="grid-table">
+            <tr>
+                <td><strong>Known Allergies</strong></td>
+                <td><input id="allergies" type="text" class="form-control"></td>
+            </tr>
+            <tr>
+                <td><strong>Operations</strong></td>
+                <td><input id="operations" type="text" class="form-control"></td>
+            </tr>
+            <tr>
+                <td><strong>Past Disease</strong></td>
+                <td><input id="pastDisease" type="text" class="form-control"></td>
+            </tr>
+        </table>
+      </div>
+
+
+      <!-- ======================= BIOMETRICS ======================= -->
+      <div class="form-section">
+        <div class="form-header">BIOMETRICS</div>
+
+        <table class="grid-table">
+            <tr>
+                <td>Height</td>
+                <td><input id="height" class="form-control"></td>
+
+                <td>Weight</td>
+                <td><input id="weight" class="form-control"></td>
+
+                <td>Blood Type</td>
+                <td><input id="bloodType" class="form-control"></td>
+
+                <td>Temp</td>
+                <td><input id="temperature" class="form-control"></td>
+            </tr>
+
+            <tr>
+                <td>BP</td>
+                <td><input id="bp" class="form-control"></td>
+
+                <td>PR</td>
+                <td><input id="pr" class="form-control"></td>
+
+                <td>RR</td>
+                <td><input id="rr" class="form-control"></td>
+
+                <td colspan="2"></td>
+            </tr>
+        </table>
+      </div>
+
+
+      <!-- ======================= VISION ======================= -->
+      <div class="form-section">
+        <div class="form-header">VISION</div>
+        <table class="grid-table">
+            <tr class="sub-label">
+                <td colspan="2">Uncorrected</td>
+                <td colspan="2">Corrected</td>
+            </tr>
+
+            <tr>
+                <td>OD 20/</td>
+                <td><input id="uncorrected_od" class="form-control"></td>
+
+                <td>OD 20/</td>
+                <td><input id="corrected_od" class="form-control"></td>
+            </tr>
+
+            <tr>
+                <td>OS 20/</td>
+                <td><input id="uncorrected_os" class="form-control"></td>
+
+                <td>OS 20/</td>
+                <td><input id="corrected_os" class="form-control"></td>
+            </tr>
+        </table>
+      </div>
+
+
+
+      <!-- ======================= POSTURE / EARS / NOSE / NECK ======================= -->
+      <div class="form-section">
+          <table class="grid-table">
+
+              <tr class="section-title">
+                  <td colspan="3" class="text-center">POSTURE</td>
+                  <td colspan="3" class="text-center">EARS</td>
+                  <td colspan="3" class="text-center">NOSE / DENTAL</td>
+                  <td colspan="3" class="text-center">NECK / SKIN / TEETH</td>
+              </tr>
+
+              <!-- ROW 1 -->
+              <tr>
+                  <td colspan="3">
+                      <select id="posture" class="form-control">
+                          <option>Excellent</option>
+                          <option>Good</option>
+                          <option>Fair</option>
+                          <option>Poor</option>
+                      </select>
+                  </td>
+
+                  <td class="fw-bold">A.D.</td>
+                  <td colspan="2"><input id="ears_ad" class="form-control"></td>
+
+                  <td>Nose</td>
+                  <td colspan="2"><input id="nose" class="form-control"></td>
+
+                  <td>Neck</td>
+                  <td colspan="2"><input id="neck" class="form-control"></td>
+              </tr>
+
+              <!-- ROW 2 -->
+              <tr>
+                  <td colspan="3"></td>
+
+                  <td class="fw-bold">A.S.</td>
+                  <td colspan="2"><input id="ears_as" class="form-control"></td>
+
+                  <td>Teeth/Gums</td>
+                  <td colspan="2"><input id="dental" class="form-control"></td>
+
+                  <td>Skin</td>
+                  <td colspan="2"><input id="skin" class="form-control"></td>
+              </tr>
+
+              <!-- ROW 3 -->
+              <tr>
+                  <td colspan="6"></td>
+
+                  <td>Mouth</td>
+                  <td colspan="2"><input id="mouth" class="form-control"></td>
+
+                  <td colspan="3"></td>
+              </tr>
+
+          </table>
+      </div>
+
+
+      <!-- ======================= CHEST / ABDOMEN ======================= -->
+      <div class="form-section">
+          <table class="grid-table">
+
+              <tr class="section-title">
+                  <td colspan="6">CHEST</td>
+                  <td colspan="6">ABDOMEN / GENETALIA / EXTREMITIES</td>
+              </tr>
+
+              <tr>
+                  <td>Heart</td>
+                  <td colspan="5"><input id="heart" class="form-control"></td>
+
+                  <td>Abdomen</td>
+                  <td colspan="5"><input id="abdomen" class="form-control"></td>
+              </tr>
+
+              <tr>
+                  <td>Lungs</td>
+                  <td colspan="5"><input id="lungs" class="form-control"></td>
+
+                  <td>Genetalia</td>
+                  <td colspan="5"><input id="genetalia" class="form-control"></td>
+              </tr>
+
+              <tr>
+                  <td></td>
+                  <td colspan="5"></td>
+
+                  <td>Extremities</td>
+                  <td colspan="5"><input id="extremities" class="form-control"></td>
+              </tr>
+
+          </table>
+      </div>
+
+
+      <!-- REMARKS / RECOMMENDATIONS -->
+      <div class="row mt-4">
+        <div class="col-md-6">
+          <label>Remarks</label>
+          <textarea id="remarks" class="form-control" rows="4"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label>Recommendation</label>
+          <textarea id="recommendations" class="form-control" rows="4"></textarea>
+        </div>
+      </div>
+
+      <!-- PHYSICIAN -->
+      <div class="row mt-3">
+          <div class="col-md-4">
+              <label>Attending Physician</label>
+              <input id="attending_physician" class="form-control">
+          </div>
+      </div>
+
+      <div class="d-flex justify-content-end mt-4">
+        <button id="cancelFormBtn" class="btn btn-danger me-2">Cancel</button>
+        <button id="saveMedRecBtn" class="btn btn-success">Save</button>
+      </div>
+  </div>
+
+  <!-- FULL NEW MEDICAL EXAMINATION RECORD PAGE (replace previous minimal block) -->
+  <div id="newMedicalFormPage"
+      style="position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+              background: white; overflow-y: auto; padding: 20px;
+              display: none; z-index: 10000;">
+
+    <div class="d-flex align-items-center mb-4">
+      <button id="cancelNewRecordBtn" class="btn btn-outline-secondary me-3">← Back</button>
+      <h2 class="flex-grow-1 text-center m-0">NEW MEDICAL EXAMINATION RECORD</h2>
+    </div>
+
+    <!-- HIDDEN PATIENT ID -->
+    <input type="hidden" id="new_patientIdField">
+
+    <!-- TOP FIELDS -->
+    <div class="row g-2 mb-3">
+      <div class="col-md-4">
+        <label>Date of Visit</label>
+        <input id="newVisitDate" type="date" class="form-control">
+      </div>
+
+      <div class="col-md-4">
+        <label>Name</label>
+        <input id="new_patientName" type="text" class="form-control" readonly>
+      </div>
+
+      <div class="col-md-2" id="newYearLevelContainer">
+        <label>Year Level</label>
+        <select id="new_yrlevel" class="form-control">
+          <option value="Grade 11">Grade 11</option>
+          <option value="Grade 12">Grade 12</option>
+          <option value="1st year">1st year</option>
+          <option value="2nd year">2nd year</option>
+          <option value="3rd year">3rd year</option>
+          <option value="4th year">4th year</option>
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label>Birthdate</label>
+        <input id="new_birthdate" type="date" class="form-control" readonly>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <label>Address</label>
+        <input id="new_patientAddress" type="text" class="form-control" readonly>
+      </div>
+
+      <div class="col-md-3">
+        <label>Patient Type</label>
+        <select id="new_patientType" class="form-control">
+          <option value="student">student</option>
+          <option value="faculty">faculty</option>
+        </select>
+      </div>
+
+      <div class="col-md-3"></div>
+    </div>
+
+    <!-- ======================= HISTORY ======================= -->
+    <div class="form-section">
+      <div class="form-header">HISTORY</div>
+      <table class="grid-table">
+          <tr>
+              <td><strong>Known Allergies</strong></td>
+              <td><input id="new_allergies" type="text" class="form-control"></td>
+          </tr>
+          <tr>
+              <td><strong>Operations</strong></td>
+              <td><input id="new_operations" type="text" class="form-control"></td>
+          </tr>
+          <tr>
+              <td><strong>Past Disease</strong></td>
+              <td><input id="new_pastDisease" type="text" class="form-control"></td>
+          </tr>
+      </table>
+    </div>
+
+    <!-- ======================= BIOMETRICS ======================= -->
+    <div class="form-section">
+      <div class="form-header">BIOMETRICS</div>
+
+      <table class="grid-table">
+          <tr>
+              <td>Height</td>
+              <td><input id="new_height" class="form-control"></td>
+
+              <td>Weight</td>
+              <td><input id="new_weight" class="form-control"></td>
+
+              <td>Blood Type</td>
+              <td><input id="new_bloodType" class="form-control"></td>
+
+              <td>Temp</td>
+              <td><input id="new_temperature" class="form-control"></td>
+          </tr>
+
+          <tr>
+              <td>BP</td>
+              <td><input id="new_bp" class="form-control"></td>
+
+              <td>PR</td>
+              <td><input id="new_pr" class="form-control"></td>
+
+              <td>RR</td>
+              <td><input id="new_rr" class="form-control"></td>
+
+              <td colspan="2"></td>
+          </tr>
+      </table>
+    </div>
+
+    <!-- ======================= VISION ======================= -->
+    <div class="form-section">
+      <div class="form-header">VISION</div>
+      <table class="grid-table">
+          <tr class="sub-label">
+              <td colspan="2">Uncorrected</td>
+              <td colspan="2">Corrected</td>
+          </tr>
+
+          <tr>
+              <td>OD 20/</td>
+              <td><input id="new_uncorrected_od" class="form-control"></td>
+
+              <td>OD 20/</td>
+              <td><input id="new_corrected_od" class="form-control"></td>
+          </tr>
+
+          <tr>
+              <td>OS 20/</td>
+              <td><input id="new_uncorrected_os" class="form-control"></td>
+
+              <td>OS 20/</td>
+              <td><input id="new_corrected_os" class="form-control"></td>
+          </tr>
+      </table>
+    </div>
+
+    <!-- ======================= POSTURE / EARS / NOSE / NECK ======================= -->
+    <div class="form-section">
+        <table class="grid-table">
+
+            <tr class="section-title">
+                <td colspan="3" class="text-center">POSTURE</td>
+                <td colspan="3" class="text-center">EARS</td>
+                <td colspan="3" class="text-center">NOSE / DENTAL</td>
+                <td colspan="3" class="text-center">NECK / SKIN / TEETH</td>
+            </tr>
+
+            <!-- ROW 1 -->
+            <tr>
+                <td colspan="3">
+                    <select id="new_posture" class="form-control">
+                        <option>Excellent</option>
+                        <option>Good</option>
+                        <option>Fair</option>
+                        <option>Poor</option>
+                    </select>
+                </td>
+
+                <td class="fw-bold">A.D.</td>
+                <td colspan="2"><input id="new_ears_ad" class="form-control"></td>
+
+                <td>Nose</td>
+                <td colspan="2"><input id="new_nose" class="form-control"></td>
+
+                <td>Neck</td>
+                <td colspan="2"><input id="new_neck" class="form-control"></td>
+            </tr>
+
+            <!-- ROW 2 -->
+            <tr>
+                <td colspan="3"></td>
+
+                <td class="fw-bold">A.S.</td>
+                <td colspan="2"><input id="new_ears_as" class="form-control"></td>
+
+                <td>Teeth/Gums</td>
+                <td colspan="2"><input id="new_dental" class="form-control"></td>
+
+                <td>Skin</td>
+                <td colspan="2"><input id="new_skin" class="form-control"></td>
+            </tr>
+
+            <!-- ROW 3 -->
+            <tr>
+                <td colspan="6"></td>
+
+                <td>Mouth</td>
+                <td colspan="2"><input id="new_mouth" class="form-control"></td>
+
+                <td colspan="3"></td>
+            </tr>
+
+        </table>
+    </div>
+
+    <!-- ======================= CHEST / ABDOMEN ======================= -->
+    <div class="form-section">
+        <table class="grid-table">
+
+            <tr class="section-title">
+                <td colspan="6">CHEST</td>
+                <td colspan="6">ABDOMEN / GENETALIA / EXTREMITIES</td>
+            </tr>
+
+            <tr>
+                <td>Heart</td>
+                <td colspan="5"><input id="new_heart" class="form-control"></td>
+
+                <td>Abdomen</td>
+                <td colspan="5"><input id="new_abdomen" class="form-control"></td>
+            </tr>
+
+            <tr>
+                <td>Lungs</td>
+                <td colspan="5"><input id="new_lungs" class="form-control"></td>
+
+                <td>Genetalia</td>
+                <td colspan="5"><input id="new_genetalia" class="form-control"></td>
+            </tr>
+
+            <tr>
+                <td></td>
+                <td colspan="5"></td>
+
+                <td>Extremities</td>
+                <td colspan="5"><input id="new_extremities" class="form-control"></td>
+            </tr>
+
+        </table>
+    </div>
+
+    <!-- REMARKS / RECOMMENDATIONS -->
+    <div class="row mt-4">
+      <div class="col-md-6">
+        <label>Remarks</label>
+        <textarea id="new_remarks" class="form-control" rows="4"></textarea>
+      </div>
+      <div class="col-md-6">
+        <label>Recommendation</label>
+        <textarea id="new_recommendations" class="form-control" rows="4"></textarea>
+      </div>
+    </div>
+
+    <!-- PHYSICIAN -->
+    <div class="row mt-3">
+        <div class="col-md-4">
+            <label>Attending Physician</label>
+            <input id="new_attending_physician" class="form-control">
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end mt-4">
+      <button id="cancelNewRecordBtn2" class="btn btn-danger me-2">Cancel</button>
+      <button id="saveNewMedRecBtn" class="btn btn-success">Save</button>
+    </div>
+</div>
+  
+    <!-- FILES MODAL -->
+<div class="modal fade" id="filesModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Patient Files</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="d-flex justify-content-end mb-2">
+          <button class="btn btn-primary" id="addFileBtn">+ Add File</button>
+        </div>
+
+        <table class="table table-bordered table-hover">
+          <thead class="table-light">
+            <tr>
+              <th>Date Uploaded</th>
+              <th>Filename</th>
+              <th>Link</th>
+            </tr>
+          </thead>
+
+          <tbody id="filesTableBody">
+            <!-- dynamically filled soon -->
+            <tr>
+              <td colspan="3" class="text-center text-muted">
+                No files uploaded yet.
+              </td>
+            </tr>
+          </tbody>
+
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  <!-- Axios CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  
+<script>
+  
+
+  
+// updated_script.js - FEv3.0 merged frontend script
+// Merged and updated functions: fetchPatients, renderPatients, openMedicalRecord, loadVisitDropdown,
+// loadMedicalRecord, fillMedicalForm, saveMedicalRecord, new-record handlers (openNewRecord, saveNewMedicalRecord),
+// autofill helpers, and utilities.
+// Requires axios to be loaded in the page and HTML elements with expected IDs.
+
+const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') 
+  ? 'http://localhost:3000' 
+  : '';
+
+/* -------------------------
+   Utilities
+   ------------------------- */
+function setStatus(s) {
+  const statusText = document.getElementById('statusText');
+  if (statusText) statusText.textContent = s;
+}
+let filesModal = new bootstrap.Modal(document.getElementById('filesModal'));
+
+// Open modal when Files button is clicked
+document.getElementById("filesBtn").addEventListener("click", () => {
+    filesModal.show();
+});
+function escapeHtml(str){
+  if (str == null) return '';
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+// get today in PH timezone (UTC+8)
+function getTodayPH() {
+    const now = new Date();
+    const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+    const phOffset = 8 * 60 * 60000;
+    const phDate = new Date(utc + phOffset);
+    const yyyy = phDate.getFullYear();
+    const mm = String(phDate.getMonth() + 1).padStart(2, '0');
+    const dd = String(phDate.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+/* -------------------------
+   Patients list
+   ------------------------- */
+async function fetchPatients() {
+  setStatus('Loading patients...');
+  try {
+    const res = await axios.get(API_BASE + '/api/medrec/patients');
+    const patients = res.data || [];
+    renderPatients(patients);
+    setStatus('Loaded ' + patients.length + ' record(s).');
+  } catch (err) {
+    console.error(err);
+    setStatus('Error loading patients.');
+    renderPatients([]);
+  }
+}
+
+function renderPatients(patients) {
+  const patientsTbody = document.getElementById('patientsTbody');
+  const emptyState = document.getElementById('emptyState');
+  patientsTbody.innerHTML = '';
+
+  if (!patients.length) {
+    emptyState.classList.remove('d-none');
+    return;
+  }
+
+  emptyState.classList.add('d-none');
+
+  patients.forEach(p => {
+    const tr = document.createElement('tr');
+
+    tr.innerHTML = `
+      <td>${escapeHtml(p.px_id || p.id || '')}</td>
+      <td>${escapeHtml(p.px_name || p.name || '')}</td>
+      <td>${escapeHtml(p.px_dept || p.dept || '')}</td>
+      <td>${escapeHtml((p.px_type || p.type || '').toString())}</td>
+    `;
+
+    tr.style.cursor = "pointer";
+
+    tr.addEventListener("click", () => openMedicalRecord(p.px_id || p.id));
+
+    patientsTbody.appendChild(tr);
+  });
+}
+
+/* -------------------------
+   Open Medical Record (main form)
+   ------------------------- */
+async function openMedicalRecord(patientId) {
+  if (!patientId) return;
+  document.getElementById("patientIdField").value = patientId;
+
+  document.getElementById("medicalFormPage").style.display = "block";
+  const container = document.querySelector(".container-fluid");
+  if (container) container.style.display = "none";
+
+  // Load visit list
+  try {
+    const res = await axios.get(`${API_BASE}/api/medrec/records/${patientId}/visits`);
+    const visits = res.data || [];
+    if(visits.length === 0) {
+      openNewRecord(patientId);
+      return; // stop execution here
+    }else{
+        loadVisitDropdown(patientId, visits);
+    }
+   
+  } catch (err) {
+    console.error("Error loading visit list:", err);
+  }
+}
+
+/* -------------------------
+   Visit dropdown + load
+   ------------------------- */
+function loadVisitDropdown(patientId, visits) {
+  const select = document.getElementById('visitDateSelect');
+  select.innerHTML = ``;
+
+  if (!visits || visits.length === 0) return;
+
+  // Sort latest → oldest
+  visits.sort((a, b) => new Date(b) - new Date(a));
+
+  visits.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = v;
+    select.appendChild(opt);
+  });
+
+  // Auto-select latest and load
+  select.value = visits[0];
+  loadMedicalRecord(patientId, visits[0]);
+}
+
+async function loadMedicalRecord(patientId, visitDate) {
+  if (!patientId || !visitDate) return;
+  try {
+    const res = await axios.get(`${API_BASE}/api/medrec/records/${patientId}/${visitDate}`);
+    fillMedicalForm(res.data);
+  } catch (err) {
+    console.error("Error loading medical record:", err);
+    alert("Error loading medical record.");
+  }
+}
+
+/* -------------------------
+   Fill main medical form (FEv3.0 mapping)
+   Expects record object with DB fields or mock fallback
+   ------------------------- */
+function fillMedicalForm(rec) {
+  if (!rec) return;
+
+  // BASIC INFO (patient master merged into rec when necessary)
+  document.getElementById("patientName").value = rec.px_name || rec.name || "";
+  document.getElementById("patientAddress").value = rec.px_address || rec.address || "";
+  document.getElementById("patientType").value = (rec.px_type || rec.type || "").toString().toLowerCase();
+  document.getElementById("birthdate").value = rec.px_bday || rec.birthdate || "";
+  
+  document.getElementById("yrlevel").value = 
+    (rec.px_type?.toLowerCase() === "faculty") ? "" : (rec.px_yearLevel || rec.yrlevel || "");
+  // HISTORY (patient master)
+  document.getElementById("allergies").value = rec.px_allergies || rec.allergies || "";
+  document.getElementById("operations").value = rec.px_opshistory || rec.operations || "";
+  document.getElementById("pastDisease").value = rec.px_diseasehistory || rec.past_medical_conditions || "";
+
+  // BIOMETRICS (visit fields may be in rec as px_... or generic)
+  document.getElementById("height").value = rec.px_height || rec.height || "";
+  document.getElementById("weight").value = rec.px_weight || rec.weight || "";
+  document.getElementById("temperature").value = rec.px_temp || rec.temperature || "";
+  document.getElementById("bp").value = rec.px_bp || rec.bp || "";
+  document.getElementById("pr").value = rec.px_pr || rec.pr || "";
+  document.getElementById("rr").value = rec.px_rr || rec.rr || "";
+  document.getElementById("bloodType").value = rec.px_bloodtype || rec.blood_type || "";
+
+  // VISION
+  document.getElementById("uncorrected_od").value = rec.v_uncorrected_od || rec.uncorrected_vision_od || "";
+  document.getElementById("uncorrected_os").value = rec.v_uncorrected_os || rec.uncorrected_vision_os || "";
+  document.getElementById("corrected_od").value = rec.v_corrected_od || rec.corrected_vision_od || "";
+  document.getElementById("corrected_os").value = rec.v_corrected_os || rec.corrected_vision_os || "";
+
+  // POSTURE / ENT / DENTAL / SKIN
+  document.getElementById("posture").value = rec.px_posture || rec.posture || "";
+  document.getElementById("ears_ad").value = rec.px_ears_ad || rec.ears_ad || "";
+  document.getElementById("ears_as").value = rec.px_ears_as || rec.ears_as || "";
+  document.getElementById("nose").value = rec.px_nose || rec.nose || "";
+  document.getElementById("mouth").value = rec.px_mouth || rec.mouth_throat || "";
+  document.getElementById("dental").value = rec.px_dental || rec.dental || "";
+  document.getElementById("neck").value = rec.px_neck || rec.neck || "";
+  document.getElementById("skin").value = rec.px_skin || rec.skin || "";
+
+  // CHEST & ABDOMEN
+  document.getElementById("heart").value = rec.px_heart || rec.heart || "";
+  document.getElementById("lungs").value = rec.px_lungs || rec.lungs || "";
+  document.getElementById("abdomen").value = rec.px_abdomen || rec.abdomen || "";
+  document.getElementById("genetalia").value = rec.px_genetalia || rec.genetalia || "";
+  document.getElementById("extremities").value = rec.px_extremities || rec.extremities || "";
+
+  // REMARKS & PHYSICIAN
+  document.getElementById("remarks").value = rec.remarks || "";
+  document.getElementById("recommendations").value = rec.recommendations || "";
+  document.getElementById("attending_physician").value = rec.attending_physician || "";
+  updateYearLevelVisibility();
+}
+
+/* -------------------------
+   Year level visibility (main form)
+   ------------------------- */
+function updateYearLevelVisibility() {
+    const type = document.getElementById("patientType").value.toLowerCase();
+    const container = document.getElementById("yearLevelContainer");
+    const yr = document.getElementById("yrlevel");
+
+    if (type === "faculty") {
+        container.style.display = "none";
+        yr.value = ""; // force empty
+    } else {
+        container.style.display = "block";
+    }
+}
+document.getElementById("patientType").addEventListener("change", updateYearLevelVisibility);
+
+document.addEventListener("DOMContentLoaded", () => {
+  // bind patientType change handler
+  const pt = document.getElementById("patientType");
+  if (pt) pt.addEventListener("change", () => {
+    const saved = document.getElementById("yrlevel").value;
+    updateYearLevelVisibility();
+  });
+
+  // bind visitDateSelect change (if exists)
+  const visitSel = document.getElementById("visitDateSelect");
+  if (visitSel) visitSel.addEventListener("change", async (e) => {
+    const visit_date = e.target.value;
+    if (!visit_date) return;
+    const patientId = document.getElementById("patientIdField").value;
+    try {
+      const res = await axios.get(`${API_BASE}/api/medrec/records/${patientId}/${visit_date}`);
+      fillMedicalForm(res.data);
+    } catch (err) {
+      console.error(err);
+      alert('Error loading record');
+    }
+  });
+
+  // bind cancel/back buttons
+  const cancelBtn = document.getElementById("cancelFormBtn");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => {
+    document.getElementById("medicalFormPage").style.display = "none";
+    const container = document.querySelector(".container-fluid");
+    if (container) container.style.display = "block";
+  });
+  const backBtn = document.getElementById("backToTableBtn");
+  if (backBtn) backBtn.addEventListener("click", () => {
+    document.getElementById("medicalFormPage").style.display = "none";
+    const container = document.querySelector(".container-fluid");
+    if (container) container.style.display = "block";
+  });
+
+  // bind save existing record
+  const saveBtn = document.getElementById("saveMedRecBtn");
+  if (saveBtn) saveBtn.addEventListener("click", saveMedicalRecord);
+
+  // bind new record button
+  const newBtn = document.getElementById("newRecordBtn");
+  if (newBtn) newBtn.addEventListener("click", () => {
+    const id = document.getElementById("patientIdField").value;
+    if (!id) { alert("No patient selected. Click a patient first."); return; }
+    openNewRecord(id);
+  });
+
+  // new record cancel buttons
+  const cancelNew = document.getElementById("cancelNewRecordBtn");
+  if (cancelNew) cancelNew.addEventListener("click", () => {
+    document.getElementById("newMedicalFormPage").style.display = "none";
+    document.getElementById("medicalFormPage").style.display = "block";
+  });
+  const cancelNew2 = document.getElementById("cancelNewRecordBtn2");
+  if (cancelNew2) cancelNew2.addEventListener("click", () => {
+    document.getElementById("newMedicalFormPage").style.display = "none";
+    document.getElementById("medicalFormPage").style.display = "block";
+  });
+
+  // bind save new record
+  const saveNewBtn = document.getElementById("saveNewMedRecBtn");
+  if (saveNewBtn) saveNewBtn.addEventListener("click", saveNewMedicalRecord);
+});
+
+/* -------------------------
+   Save existing record (UPDATE)
+   ------------------------- */
+async function saveMedicalRecord() {
+  const patientId = document.getElementById("patientIdField").value;
+  const visitDate = document.getElementById("visitDateSelect").value;
+
+  if (!patientId || !visitDate) {
+    alert("Please select a visit date first.");
+    return;
+  }
+
+  // PATIENT MASTER FIELDS
+  const px_name = document.getElementById("patientName").value;
+  const px_address = document.getElementById("patientAddress").value;
+  const px_bday = document.getElementById("birthdate").value;
+  const px_type = document.getElementById("patientType").value.toLowerCase();
+  const px_yearLevel = document.getElementById("yrlevel").value;
+
+  const px_bloodtype = document.getElementById("bloodType").value;
+  const px_allergies = document.getElementById("allergies").value;
+  const px_opshistory = document.getElementById("operations").value;
+  const px_diseasehistory = document.getElementById("pastDisease").value;
+
+  if (px_type === "student" && (!px_yearLevel || px_yearLevel.trim() === "")) {
+    alert("Please select a year level for student patients.");
+    return;
+  }
+
+  // VISIT FIELDS (tblMedicalRecord)
+  const rec = {
+    id: patientId,
+    visit_date: visitDate,
+
+    // PATIENT MASTER TO UPDATE tblPatient
+    px_name,
+    px_address,
+    px_bday,
+    px_type,
+    px_yearLevel,
+    px_bloodtype,
+    px_allergies,
+    px_opshistory,
+    px_diseasehistory,
+
+    // VISIT FIELDS
+    posture: document.getElementById("posture").value,
+    height: document.getElementById("height").value,
+    weight: document.getElementById("weight").value,
+    temperature: document.getElementById("temperature").value,
+    bp: document.getElementById("bp").value,
+    pr: document.getElementById("pr").value,
+    rr: document.getElementById("rr").value,
+
+    uncorrected_vision_od: document.getElementById("uncorrected_od").value,
+    uncorrected_vision_os: document.getElementById("uncorrected_os").value,
+    corrected_vision_od: document.getElementById("corrected_od").value,
+    corrected_vision_os: document.getElementById("corrected_os").value,
+
+    ears_ad: document.getElementById("ears_ad").value,
+    ears_as: document.getElementById("ears_as").value,
+    nose: document.getElementById("nose").value,
+    mouth_throat: document.getElementById("mouth").value,
+    dental: document.getElementById("dental").value,
+    neck: document.getElementById("neck").value,
+    skin: document.getElementById("skin").value,
+
+    heart: document.getElementById("heart").value,
+    lungs: document.getElementById("lungs").value,
+    abdomen: document.getElementById("abdomen").value,
+    genetalia: document.getElementById("genetalia").value,
+    extremities: document.getElementById("extremities").value,
+
+    remarks: document.getElementById("remarks").value,
+    recommendations: document.getElementById("recommendations").value,
+    attending_physician: document.getElementById("attending_physician").value
+  };
+
+  try {
+    await axios.post(`${API_BASE}/api/medrec/records/update`, rec);
+    alert("Record and patient details updated!");
+  } catch (err) {
+    console.error(err);
+    alert("Error updating record.");
+  }
+}
+
+
+/* -------------------------
+   NEW RECORD: open + autofill + helpers
+   ------------------------- */
+async function openNewRecord(patientId) {
+    document.getElementById("new_patientIdField").value = patientId;
+    document.getElementById("medicalFormPage").style.display = "none";
+    document.getElementById("newMedicalFormPage").style.display = "block";
+    document.getElementById("newVisitDate").value = getTodayPH();
+
+    // Load patient master
+    let p = null;
+    try {
+        const pres = await axios.get(`${API_BASE}/api/medrec/patients/${patientId}`);
+        p = pres.data;
+    } catch (err) {
+        console.error("Error loading patient master:", err);
+        alert("Unable to load patient master information.");
+        return;
+    }
+
+    document.getElementById("new_patientName").value = p.px_name || p.name || "";
+    document.getElementById("new_patientAddress").value = p.px_address || p.address || "";
+    document.getElementById("new_patientType").value = (p.px_type || p.type || "").toLowerCase();
+    document.getElementById("new_birthdate").value = p.px_bday || p.birthdate || "";
+    document.getElementById("new_yrlevel").value = 
+    (p.px_type?.toLowerCase() === "faculty") ? "" : (p.px_yearLevel || p.yrlevel || "");
+    updateNewYearLevelVisibility();
+
+
+    // clear visit-specific fields
+    clearNewFormFields_Base();
+
+    // autofill patient master history & bloodtype
+    document.getElementById("new_allergies").value = p.px_allergies || p.allergies || "";
+    document.getElementById("new_operations").value = p.px_opshistory || p.operations || "";
+    document.getElementById("new_pastDisease").value = p.px_diseasehistory || p.past_medical_conditions || "";
+    document.getElementById("new_bloodType").value = p.px_bloodtype || p.blood_type || "";
+
+    updateNewYearLevelVisibility();
+
+    // load visits to see if there is a latest record to copy from
+    let visits = [];
+    try {
+        const vres = await axios.get(`${API_BASE}/api/medrec/records/${patientId}/visits`);
+        visits = vres.data || [];
+    } catch (err) {
+        console.warn("Could not load visit history, using patient-only autofill.");
+        return;
+    }
+
+    if (!visits.length) return;
+
+    visits.sort((a,b)=> new Date(b)-new Date(a));
+    const latestVisit = visits[0];
+    try {
+        const r2 = await axios.get(`${API_BASE}/api/medrec/records/${patientId}/${latestVisit}`);
+        const rec = r2.data || {};
+
+        // visit-based autofill (visit fields only)
+        document.getElementById("new_height").value = rec.px_height || rec.height || "";
+        document.getElementById("new_weight").value = rec.px_weight || rec.weight || "";
+        document.getElementById("new_temperature").value = rec.px_temp || rec.temperature || "";
+        document.getElementById("new_bp").value = rec.px_bp || rec.bp || "";
+        document.getElementById("new_pr").value = rec.px_pr || rec.pr || "";
+        document.getElementById("new_rr").value = rec.px_rr || rec.rr || "";
+
+        document.getElementById("new_uncorrected_od").value = rec.v_uncorrected_od || rec.uncorrected_vision_od || "";
+        document.getElementById("new_uncorrected_os").value = rec.v_uncorrected_os || rec.uncorrected_vision_os || "";
+        document.getElementById("new_corrected_od").value = rec.v_corrected_od || rec.corrected_vision_od || "";
+        document.getElementById("new_corrected_os").value = rec.v_corrected_os || rec.corrected_vision_os || "";
+
+        document.getElementById("new_posture").value = rec.px_posture || rec.posture || "Good";
+        document.getElementById("new_ears_ad").value = rec.px_ears_ad || rec.ears_ad || "";
+        document.getElementById("new_ears_as").value = rec.px_ears_as || rec.ears_as || "";
+        document.getElementById("new_nose").value = rec.px_nose || rec.nose || "";
+        document.getElementById("new_dental").value = rec.px_dental || rec.dental || "";
+        document.getElementById("new_mouth").value = rec.px_mouth || rec.mouth_throat || "";
+        document.getElementById("new_neck").value = rec.px_neck || rec.neck || "";
+        document.getElementById("new_skin").value = rec.px_skin || rec.skin || "";
+
+        document.getElementById("new_heart").value = rec.px_heart || rec.heart || "";
+        document.getElementById("new_lungs").value = rec.px_lungs || rec.lungs || "";
+        document.getElementById("new_abdomen").value = rec.px_abdomen || rec.abdomen || "";
+        document.getElementById("new_genetalia").value = rec.px_genetalia || rec.genetalia || "";
+        document.getElementById("new_extremities").value = rec.px_extremities || rec.extremities || "";
+
+        document.getElementById("new_remarks").value = rec.remarks || "";
+        document.getElementById("new_recommendations").value = rec.recommendations || "";
+        document.getElementById("new_attending_physician").value = rec.attending_physician || "";
+
+    } catch (err) {
+        console.error("Error loading latest visit record:", err);
+    }
+}
+
+/* -------------------------
+   Fallback autofill from patient master
+   ------------------------- */
+function autofillFromPatientOnly(p) {
+    document.getElementById("new_birthdate").value = p.px_bday || p.birthdate || "";
+    document.getElementById("new_yrlevel").value = p.px_yearLevel || p.yrlevel || "";
+
+    document.getElementById("new_allergies").value = p.px_allergies || p.allergies || "";
+    document.getElementById("new_operations").value = p.px_opshistory || p.operations || "";
+    document.getElementById("new_pastDisease").value = p.px_diseasehistory || p.past_medical_conditions || "";
+    document.getElementById("new_bloodType").value = p.px_bloodtype || p.blood_type || "";
+
+    updateNewYearLevelVisibility();
+}
+
+/* -------------------------
+   Clear base visit-specific new form fields
+   ------------------------- */
+function clearNewFormFields_Base() {
+    document.getElementById("new_allergies").value = "";
+    document.getElementById("new_operations").value = "";
+    document.getElementById("new_pastDisease").value = "";
+    document.getElementById("new_height").value = "";
+    document.getElementById("new_weight").value = "";
+    document.getElementById("new_bloodType").value = "";
+    document.getElementById("new_temperature").value = "";
+    document.getElementById("new_bp").value = "";
+    document.getElementById("new_pr").value = "";
+    document.getElementById("new_rr").value = "";
+    document.getElementById("new_uncorrected_od").value = "";
+    document.getElementById("new_uncorrected_os").value = "";
+    document.getElementById("new_corrected_od").value = "";
+    document.getElementById("new_corrected_os").value = "";
+    document.getElementById("new_posture").value = "Good";
+    document.getElementById("new_ears_ad").value = "";
+    document.getElementById("new_ears_as").value = "";
+    document.getElementById("new_nose").value = "";
+    document.getElementById("new_dental").value = "";
+    document.getElementById("new_mouth").value = "";
+    document.getElementById("new_neck").value = "";
+    document.getElementById("new_skin").value = "";
+    document.getElementById("new_heart").value = "";
+    document.getElementById("new_lungs").value = "";
+    document.getElementById("new_abdomen").value = "";
+    document.getElementById("new_genetalia").value = "";
+    document.getElementById("new_extremities").value = "";
+    document.getElementById("new_remarks").value = "";
+    document.getElementById("new_recommendations").value = "";
+    document.getElementById("new_attending_physician").value = "";
+}
+
+/* -------------------------
+   New form yearlevel visibility
+   ------------------------- */
+function updateNewYearLevelVisibility() {
+    const type = document.getElementById("new_patientType").value.toLowerCase();
+    const container = document.getElementById("newYearLevelContainer");
+    const yr = document.getElementById("new_yrlevel");
+
+    if (type === "faculty") {
+        container.style.display = "none";
+        yr.value = ""; // force empty
+    } else {
+        container.style.display = "block";
+    }
+}
+
+
+document.getElementById("new_patientType").addEventListener("change", updateNewYearLevelVisibility);
+
+/* -------------------------
+   Save New Medical Record (CREATE)
+   ------------------------- */
+async function saveNewMedicalRecord() {
+  const patientId = document.getElementById("new_patientIdField").value;
+  const visitDate = document.getElementById("newVisitDate").value;
+
+  if (!patientId || !visitDate) {
+    alert("Please select a visit date first.");
+    return;
+  }
+
+  // PATIENT MASTER FIELDS
+  const px_name = document.getElementById("new_patientName").value;
+  const px_address = document.getElementById("new_patientAddress").value;
+  const px_bday = document.getElementById("new_birthdate").value;
+  const px_type = document.getElementById("new_patientType").value.toLowerCase();
+  const px_yearLevel = document.getElementById("new_yrlevel").value;
+
+  const px_bloodtype = document.getElementById("new_bloodType").value;
+  const px_allergies = document.getElementById("new_allergies").value;
+  const px_opshistory = document.getElementById("new_operations").value;
+  const px_diseasehistory = document.getElementById("new_pastDisease").value;
+
+  if (px_type === "student" && (!px_yearLevel || px_yearLevel.trim() === "")) {
+    alert("Please select a year level for student patients.");
+    return;
+  }
+
+  // VISIT FIELDS
+  const rec = {
+    id: patientId,
+    visit_date: visitDate,
+
+    // PATIENT MASTER
+    px_name,
+    px_address,
+    px_bday,
+    px_type,
+    px_yearLevel,
+    px_bloodtype,
+    px_allergies,
+    px_opshistory,
+    px_diseasehistory,
+
+    // VISIT FIELDS
+    posture: document.getElementById("new_posture").value,
+    height: document.getElementById("new_height").value,
+    weight: document.getElementById("new_weight").value,
+    temperature: document.getElementById("new_temperature").value,
+    bp: document.getElementById("new_bp").value,
+    pr: document.getElementById("new_pr").value,
+    rr: document.getElementById("new_rr").value,
+
+    uncorrected_vision_od: document.getElementById("new_uncorrected_od").value,
+    uncorrected_vision_os: document.getElementById("new_uncorrected_os").value,
+    corrected_vision_od: document.getElementById("new_corrected_od").value,
+    corrected_vision_os: document.getElementById("new_corrected_os").value,
+
+    ears_ad: document.getElementById("new_ears_ad").value,
+    ears_as: document.getElementById("new_ears_as").value,
+    nose: document.getElementById("new_nose").value,
+    mouth_throat: document.getElementById("new_mouth").value,
+    dental: document.getElementById("new_dental").value,
+    neck: document.getElementById("new_neck").value,
+    skin: document.getElementById("new_skin").value,
+
+    heart: document.getElementById("new_heart").value,
+    lungs: document.getElementById("new_lungs").value,
+    abdomen: document.getElementById("new_abdomen").value,
+    genetalia: document.getElementById("new_genetalia").value,
+    extremities: document.getElementById("new_extremities").value,
+
+    remarks: document.getElementById("new_remarks").value,
+    recommendations: document.getElementById("new_recommendations").value,
+    attending_physician: document.getElementById("new_attending_physician").value
+  };
+
+  try {
+    const res = await axios.post(`${API_BASE}/api/medrec/records/create`, rec);
+
+    alert("New record created & patient updated!");
+
+    clearNewFormFields();
+    document.getElementById("newMedicalFormPage").style.display = "none";
+    document.getElementById("medicalFormPage").style.display = "block";
+
+    const visits = (res.data && res.data.visits) ? res.data.visits : [];
+    loadVisitDropdown(patientId, visits);
+    document.getElementById("visitDateSelect").value = visitDate;
+    loadMedicalRecord(patientId, visitDate);
+
+  } catch (err) {
+    console.error(err);
+    if (err.response?.status === 409) {
+        alert("A medical record already exists for this DATE OF VISIT.\n\nPlease choose another date.");
+        return;
+    }
+
+    // Other errors
+    if (err.response?.data?.message) {
+        alert("Error: " + err.response.data.message);
+    } else {
+        alert("Error creating record.");
+    }
+  }
+}
+
+
+/* -------------------------
+   Clear new form (full)
+   ------------------------- */
+function clearNewFormFields() {
+
+    const ids = [
+        "new_patientIdField","newVisitDate","new_patientName","new_patientAddress",
+        "new_patientType","new_birthdate","new_yrlevel",
+        "new_allergies","new_operations","new_pastDisease","new_bloodType",
+        "new_height","new_weight","new_temperature","new_bp","new_pr","new_rr",
+        "new_uncorrected_od","new_uncorrected_os","new_corrected_od","new_corrected_os",
+        "new_posture","new_ears_ad","new_ears_as","new_nose","new_mouth","new_dental",
+        "new_neck","new_skin",
+        "new_heart","new_lungs","new_abdomen","new_genetalia","new_extremities",
+        "new_remarks","new_recommendations","new_attending_physician"
+    ];
+
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        if (el.tagName === "SELECT") el.selectedIndex = -1;
+        else el.value = "";
+    });
+}
+
+function convertMMDDYYYYtoYYYYMMDD(dateStr) {
+    // Expecting: "mm/dd/yyyy"
+    const parts = dateStr.split("/");
+    if (parts.length !== 3) return "";
+
+    let [mm, dd, yyyy] = parts;
+
+    // Pad if needed
+    mm = mm.padStart(2, "0");
+    dd = dd.padStart(2, "0");
+
+    return `${yyyy}-${mm}-${dd}`;
+}
+function clearExistingMedForm() {
+    const ids = [
+        "patientIdField","visitDateSelect",
+        "patientName","patientAddress","patientType","birthdate","yrlevel",
+        "allergies","operations","pastDisease",
+        "height","weight","temperature","bp","pr","rr",
+        "uncorrected_od","uncorrected_os","corrected_od","corrected_os",
+        "ears_ad","ears_as","nose","mouth","dental","neck","skin",
+        "heart","lungs","abdomen","genetalia","extremities",
+        "remarks","recommendations","attending_physician"
+    ];
+
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        // reset types
+        if (el.tagName === "SELECT") el.selectedIndex = -1;
+        else el.value = "";
+    });
+}
+// EXISTING RECORD CANCEL
+document.getElementById("cancelFormBtn").addEventListener("click", () => {
+    clearExistingMedForm();
+    document.getElementById("medicalFormPage").style.display = "none";
+});
+
+// EXISTING RECORD BACK
+document.getElementById("backToTableBtn").addEventListener("click", () => {
+    clearExistingMedForm();
+    document.getElementById("medicalFormPage").style.display = "none";
+});
+
+// NEW RECORD CANCEL
+document.getElementById("cancelNewRecordBtn").addEventListener("click", () => {
+    clearNewFormFields();
+    document.getElementById("newMedicalFormPage").style.display = "none";
+});
+
+// NEW RECORD CANCEL (bottom cancel)
+document.getElementById("cancelNewRecordBtn2").addEventListener("click", () => {
+    clearNewFormFields();
+    document.getElementById("newMedicalFormPage").style.display = "none";
+});
+
+/* -------------------------
+   Init
+   ------------------------- */
+fetchPatients();
+
+
+
+</script>
+</body>
+</html>

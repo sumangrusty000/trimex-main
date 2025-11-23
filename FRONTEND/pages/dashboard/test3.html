@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trimex Colleges E-Clinic Dashboard v1.3.5</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #d9d9d9;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      background-color: #3c3838;
+      color: white;
+      height: 100vh;
+      position: fixed;
+      width: 250px;
+      transition: all 0.3s ease;
+      top: 0;
+      left: 0;
+      overflow-y: auto;
+      z-index: 1040;
+    }
+
+    #sidebar.collapsed {
+      width: 70px;
+    }
+
+    #sidebar .nav-link {
+      color: white;
+      padding: 12px 20px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #sidebar .nav-link.active {
+      background-color: #c54a4a;
+      border-radius: 6px;
+    }
+
+    #sidebar .nav-link:hover {
+      background-color: #c54a4a;
+    }
+
+    #sidebar.collapsed .nav-link span {
+      display: none;
+    }
+
+    .sidebar-header {
+      padding: 1rem;
+      text-align: center;
+    }
+
+    #sidebar.collapsed .sidebar-header strong,
+    #sidebar.collapsed .sidebar-header p,
+    #sidebar.collapsed .sidebar-header h6 {
+      display: none;
+    }
+
+    /* Main Content */
+    #main-content {
+      margin-left: 250px;
+      padding: 20px 30px;
+      transition: margin-left 0.3s ease;
+      max-width: calc(100% - 250px);
+      box-sizing: border-box;
+    }
+
+    #sidebar.collapsed + #main-content {
+      margin-left: 70px;
+      max-width: calc(100% - 70px);
+    }
+
+    @media (max-width: 992px) {
+      #sidebar {
+        left: -250px;
+      }
+      #sidebar.show {
+        left: 0;
+      }
+      #main-content {
+        margin-left: 0;
+        max-width: 100%;
+      }
+    }
+
+    .card {
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .content-section {
+      display: none;
+    }
+
+    .content-section.active {
+      display: block;
+    }
+
+    .placeholder-box {
+      background-color: #bfbfbf;
+      border-radius: 8px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4f4f4f;
+      font-weight: 500;
+    }
+
+    /* Profile Page Styles */
+    .profile-pic {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background-color: #bfbfbf;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 15px;
+      position: relative;
+    }
+
+    .profile-pic i {
+      font-size: 50px;
+      color: #666;
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #c54a4a;
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-size: 14px;
+      padding: 6px 12px;
+      margin-top: 5px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .upload-btn:hover {
+      background-color: #a83f3f;
+    }
+
+    /* Searchbar + Button Layout */
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-controls .input-group {
+      width: 200px;
+    }
+
+    .top-controls .btn-danger {
+      height: 38px;
+      width: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      white-space: nowrap;
+    }
+    #sidebar.collapsed .sidebar-logo {
+      display: none !important;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <div class="text-center mb-2 sidebar-logo">
+        <img id="trimexLogo" src="../../assets/trimex_logo.png" 
+            alt="Trimex Logo" 
+            style="width: 180px; height: 90px; object-fit: contain;">
+      </div>
+      <strong>Trimex Colleges e-Clinic</strong>
+    </div>
+    <nav class="nav flex-column">
+      <a class="nav-link active" data-target="dashboard">
+        <i class="bi bi-speedometer2 me-2"></i> <span>Dashboard</span>
+      </a>
+      <a class="nav-link" data-target="mainPage">
+        <i class="bi bi-house me-2"></i> <span>Main Page</span>
+      </a>
+      <a class="nav-link" data-target="inventory">
+        <i class="bi bi-box me-2"></i> <span>Inventory</span>
+      </a>
+      <a class="nav-link" data-target="patients">
+        <i class="bi bi-people me-2"></i> <span>Patients</span>
+      </a>
+      <a class="nav-link" data-target="masterFile">
+        <i class="bi bi-folder me-2"></i> <span>Master File</span>
+      </a>
+      <a class="nav-link" data-target="reports">
+        <i class="bi bi-bar-chart me-2"></i> <span>Reports</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+    <!-- Header Row -->
+    <div class="d-flex align-items-start flex-column flex-md-row justify-content-between mb-3">
+      <div class="top-controls">
+        <button class="btn btn-outline-dark" id="toggleSidebar"><i class="bi bi-list"></i></button>
+
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control" placeholder="Search Patient Here">
+        </div>
+
+        <button class="btn btn-danger">
+          <i class="bi bi-person-plus me-1"></i> New Patient
+        </button>
+      </div>
+
+      <!-- Profile Dropdown -->
+      <div class="dropdown mt-2 mt-md-0">
+        <button class="btn btn-outline-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-person-circle me-1"></i> <span id="headerProfileName"></span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+          <li class="dropdown-item-text fw-bold"></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><a class="dropdown-item profile-link" href="#">Profile</a></li>
+          <li><a class="dropdown-item text-danger" href="#">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Dashboard Section -->
+    <div id="dashboard" class="content-section active">
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="card p-3">
+            <h6>Progress Ring Chart (Gender Distribution)</h6>
+            <div class="placeholder-box">[Gender Chart Placeholder]</div>
+          </div>
+
+          <div class="card mt-3 p-3">
+            <p><strong>New Patients Today:</strong> 35</p>
+            <p><strong>Old Patients Today:</strong> 65</p>
+          </div>
+
+          <div class="card mt-3 p-3">
+            <h6>Emergency Patients % Over the Week</h6>
+            <div class="progress my-2">
+              <div class="progress-bar bg-danger" style="width: 60%">60%</div>
+            </div>
+          </div>
+
+          <div class="card mt-3 p-3">
+            <h6>Appointments Overview for the Week</h6>
+            <div class="placeholder-box">[Appointments Placeholder]</div>
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <div class="card p-3 mb-3 text-center">
+            <h5>Monthly Clinic Visit Analytics Per Px</h5>
+            <div class="placeholder-box">[Visits Chart Placeholder]</div>
+          </div>
+          <div class="card p-3 text-center">
+            <h5>Monthly Clinic Visit Analytics Per Procedure/Concern</h5>
+            <div class="placeholder-box">[Procedure Chart Placeholder]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Section -->
+    <div id="profile" class="content-section">
+      <div class="card p-4 mx-auto" style="max-width: 600px;">
+        <div class="text-center mb-3 position-relative">
+          <div class="profile-pic">
+            <i class="bi bi-person"></i>
+          </div>
+          <button class="upload-btn" id="uploadPhotoBtn"><i class="bi bi-camera-fill me-1"></i> Add Photo</button>
+          <h5 class="mb-0 mt-2" id="profileName"></h5>
+          <p class="text-muted mb-3"></p>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Email</label>
+            <p id="profileEmail"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Phone Number</label>
+            <p id="profilePhone"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Role Type</label>
+            <p id="profileRole"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Position</label>
+            <p id="profilePosition"></p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Birthday</label>
+            <p id="profileBirthday"></p>
+          </div>
+        </div>
+
+        <div class="text-center mt-4 d-flex justify-content-center gap-2 flex-wrap">
+          <button class="btn btn-outline-danger px-4" id="editInfoBtn">
+            <i class="bi bi-pencil-square me-1"></i> Edit Info
+          </button>
+          <button class="btn btn-outline-dark px-4" id="changePasswordBtn">
+            <i class="bi bi-key-fill me-1"></i> Change Password
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other Tabs -->
+    <div id="mainPage" class="content-section">
+      <div class="card p-4 text-center">
+        <h4>Main Page</h4>
+        <p>Welcome to the main page section. Add relevant content here.</p>
+      </div>
+    </div>
+
+    <div id="inventory" class="content-section">
+      <div class="card p-4 text-center">
+        <h4>Inventory Management</h4>
+        <p>View and manage your medical supplies and stocks here.</p>
+      </div>
+    </div>
+
+    <div id="patients" class="content-section">
+      <div class="card p-4 text-center">
+        <h4>Patients Section</h4>
+        <p>Manage and view patient records here.</p>
+      </div>
+    </div>
+
+    <div id="masterFile" class="content-section">
+      <div class="card p-4 text-center">
+        <h4>Master File</h4>
+        <p>Access the system's master data and configurations here.</p>
+      </div>
+    </div>
+
+    <div id="reports" class="content-section">
+      <div class="card p-4 text-center">
+        <h4>Reports and Analytics</h4>
+        <p>Generate and view analytical reports here.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="editProfileModalLabel">
+            <i class="bi bi-pencil-square me-2"></i>Edit Profile Information
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="editProfileForm">
+            <div class="mb-3">
+              <label class="form-label fw-bold">Full Name</label>
+              <input type="text" class="form-control" id="editName">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Email</label>
+              <input type="email" class="form-control" id="editEmail">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Phone Number</label>
+              <input type="text" class="form-control" id="editPhone">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Role Type</label>
+              <input type="text" class="form-control" id="editRole">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Position</label>
+              <input type="text" class="form-control" id="editPosition">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Birthday</label>
+              <input type="date" class="form-control" id="editBirthday">
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="saveProfileBtn">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="changePasswordModalLabel">
+            <i class="bi bi-key-fill me-2"></i>Change Password
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <form id="changePasswordForm">
+            <div class="mb-3">
+              <label class="form-label fw-bold">Old Password</label>
+              <input type="password" class="form-control" id="oldPassword">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">New Password</label>
+              <input type="password" class="form-control" id="newPassword">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold">Confirm New Password</label>
+              <input type="password" class="form-control" id="confirmPassword">
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-dark" id="savePasswordBtn">Save Password</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Profile Photo Modal -->
+  <div class="modal fade" id="uploadPhotoModal" tabindex="-1" aria-labelledby="uploadPhotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="uploadPhotoModalLabel">
+            <i class="bi bi-camera-fill me-2"></i>Upload New Profile Photo
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body text-center">
+          <form id="uploadPhotoForm">
+            <div class="mb-3">
+              <input type="file" accept="image/*" class="form-control" id="photoInput">
+            </div>
+            <div id="photoPreviewContainer" class="mt-3">
+              <img id="photoPreview" src="" alt="Preview" class="img-fluid rounded-circle d-none" style="width:130px; height:130px; object-fit:cover;">
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="savePhotoBtn">Save Photo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script>
+        // === MOCK PROFILE DATA (v1.3.8 render) ===
+    let userProfile = {
+      name: "Rusty Sumang",
+      email: "johndoe@example.com",
+      phone: "+63 912 345 6789",
+      role: "Regular User",
+      position: "Clinic Physician",
+      birthday: "1990-05-15"  // YYYY-MM-DD format
+    };
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleBtn = document.getElementById('toggleSidebar');
+    const navLinks = document.querySelectorAll('#sidebar .nav-link');
+    const sections = document.querySelectorAll('.content-section');
+    const profileLink = document.querySelector('.profile-link');
+
+    function showSection(id) {
+      sections.forEach(s => {
+        if (s.id === id) {
+          s.classList.add('active');
+          s.classList.remove('d-none');
+        } else {
+          s.classList.remove('active');
+          s.classList.add('d-none');
+        }
+      });
+    }
+
+    showSection('dashboard');
+
+    toggleBtn.addEventListener('click', () => {
+      if (window.innerWidth < 992) {
+        sidebar.classList.toggle('show');
+      } else {
+        sidebar.classList.toggle('collapsed');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth < 992) {
+        sidebar.classList.remove('collapsed');
+        sidebar.classList.remove('show');
+      }
+    });
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+
+        const target = link.getAttribute('data-target');
+        if (target) showSection(target);
+
+        if (window.innerWidth < 992) sidebar.classList.remove('show');
+      });
+    });
+
+    if (profileLink) {
+      profileLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        navLinks.forEach(l => l.classList.remove('active'));
+        showSection('profile');
+        if (window.innerWidth < 992) sidebar.classList.remove('show');
+      });
+    }
+
+    // === API-READY PROFILE LOADER (v1.4.0) ===
+    // Attempts to load from backend, otherwise uses local mock/fallback
+    async function loadUserProfileFromAPI() {
+      try {
+        // Replace this with your real Express API endpoint
+        const response = await axios.get('/api/profile/me');
+
+        console.log("Profile API Response:", response.data);
+
+        // Overwrite userProfile with server data
+        userProfile = {
+          name: response.data.name,
+          email: response.data.email,
+          phone: response.data.phone,
+          role: response.data.role,
+          position: response.data.position,
+          birthday: response.data.birthday  // must be YYYY-MM-DD
+        };
+
+      } catch (err) {
+        console.warn("API unavailable, using fallback profile.", err);
+      }
+
+      // Render profile using whichever data is available
+      renderProfile();
+    }
+
+
+    // === Edit Profile Modal ===
+    const editInfoBtn = document.getElementById('editInfoBtn');
+    const editProfileModal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+    
+   
+    editInfoBtn.addEventListener('click', () => {
+      const name = document.getElementById("profileName").textContent.trim();
+      const email = document.getElementById("profileEmail").textContent.trim();
+      const phone = document.getElementById("profilePhone").textContent.trim();
+      const role = document.getElementById("profileRole").textContent.trim();
+      const position = document.getElementById("profilePosition").textContent.trim();
+      const displayBirthdayText = document.getElementById("profileBirthday").textContent.trim();
+
+      let formattedBirthday = "";
+
+      // If stored birthday exists (canonical YYYY-MM-DD), use it directly
+      if (userProfile && userProfile.birthday) {
+        formattedBirthday = userProfile.birthday;  
+      } else {
+        // Parse readable date using Philippine timezone (UTC+8)
+        try {
+          const phDate = new Date(
+            new Intl.DateTimeFormat("en-US", {
+              timeZone: "Asia/Manila",
+              year: "numeric",
+              month: "long",
+              day: "numeric"
+            }).format(new Date(displayBirthdayText))
+          );
+
+          // Convert PH date → YYYY-MM-DD (Manually locking timezone to PH)
+          const year = phDate.getFullYear();
+          const month = String(phDate.getMonth() + 1).padStart(2, "0");
+          const day = String(phDate.getDate()).padStart(2, "0");
+
+          formattedBirthday = `${year}-${month}-${day}`;
+        } catch {
+          formattedBirthday = "";
+        }
+      }
+
+      // Prefill modal fields
+      document.getElementById("editName").value = name;
+      document.getElementById("editEmail").value = email;
+      document.getElementById("editPhone").value = phone;
+      document.getElementById("editRole").value = role;
+      document.getElementById("editPosition").value = position;
+      document.getElementById("editBirthday").value = formattedBirthday;
+
+      const isAdmin = role.toLowerCase() === "admin";
+
+      document.getElementById("editRole").disabled = !isAdmin;
+      document.getElementById("editPosition").disabled = !isAdmin;
+
+      editProfileModal.show();
+    });
+
+
+
+    document.getElementById('saveProfileBtn').addEventListener('click', async () => {
+      // Read updated values from modal
+      const updatedProfile = {
+        name: document.getElementById('editName').value.trim(),
+        email: document.getElementById('editEmail').value.trim(),
+        phone: document.getElementById('editPhone').value.trim(),
+        role: document.getElementById('editRole').value.trim(),
+        position: document.getElementById('editPosition').value.trim(),
+        birthday: document.getElementById('editBirthday').value
+      };
+
+      try {
+        // === API READY CODE ===
+        const response = await axios.put('/api/profile/update', updatedProfile);
+
+        // You will implement this API route in Express.js later
+        console.log('API Response:', response.data);
+      } catch (err) {
+        console.warn('API unavailable. Using fallback local storage.', err);
+        // === FALLBACK: Update Global Profile Object ===
+        userProfile = { ...updatedProfile };
+
+        // === Update Displayed Profile Information ===
+        document.getElementById('profileName').textContent = updatedProfile.name;
+        document.getElementById('profileEmail').textContent = updatedProfile.email;
+        document.getElementById('profilePhone').textContent = updatedProfile.phone;
+        document.getElementById('profileRole').textContent = updatedProfile.role;
+        document.getElementById('profilePosition').textContent = updatedProfile.position;
+
+        // Convert YYYY-MM-DD → readable date
+        const readableBirthday = new Date(updatedProfile.birthday).toLocaleDateString('en-US', {
+          year: "numeric",
+          month: "long",
+          day: "numeric"
+        });
+        document.getElementById('profileBirthday').textContent = readableBirthday;
+      }
+      editProfileModal.hide();
+      console.log(userProfile)
+    });
+
+
+    // === Change Password Modal ===
+    const changePasswordBtn = document.getElementById('changePasswordBtn');
+    const changePasswordModal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+    const savePasswordBtn = document.getElementById('savePasswordBtn');
+    const passwordForm = document.getElementById('changePasswordForm');
+
+    changePasswordBtn.addEventListener('click', () => {
+      passwordForm.querySelectorAll('.alert').forEach(a => a.remove());
+      passwordForm.reset();
+      changePasswordModal.show();
+    });
+
+    savePasswordBtn.addEventListener('click', async () => {
+      passwordForm.querySelectorAll('.alert').forEach(a => a.remove());
+
+      const oldPass = document.getElementById('oldPassword').value.trim();
+      const newPass = document.getElementById('newPassword').value.trim();
+      const confirmPass = document.getElementById('confirmPassword').value.trim();
+
+      let message = '';
+      let alertClass = 'danger';
+
+      if (!oldPass || !newPass || !confirmPass) {
+        message = '⚠️ Please fill out all fields.';
+      } else if (newPass.length < 6) {
+        message = '🔒 New password must be at least 6 characters.';
+      } else if (newPass !== confirmPass) {
+        message = '❌ New passwords do not match.';
+      } else {
+        // === ATTEMPT API CALL (Express.js READY) ===
+        try {
+          const response = await axios.put('/api/profile/change-password', {
+            oldPassword: oldPass,
+            newPassword: newPass
+          });
+
+          console.log("Password API Response:", response.data);
+          message = "✅ Password successfully changed!";
+          alertClass = "success";
+        } catch (err) {
+          console.warn("API unavailable. Using fallback.", err);
+
+          // Fallback behavior for now
+          message = "✅ Password successfully changed! (local mode)";
+          alertClass = "success";
+          console.log(newPass)
+        }
+      }
+
+      const alert = document.createElement('div');
+      alert.className = `alert alert-${alertClass} mt-2 py-2 text-center`;
+      alert.textContent = message;
+      passwordForm.appendChild(alert);
+
+      if (alertClass === 'success') {
+        setTimeout(() => {
+          changePasswordModal.hide();
+        }, 1000);
+      }
+    });
+
+
+    // === Upload Profile Photo Modal (v1.3.5) ===
+    const uploadPhotoBtn = document.getElementById('uploadPhotoBtn');
+    const uploadPhotoModal = new bootstrap.Modal(document.getElementById('uploadPhotoModal'));
+    const photoInput = document.getElementById('photoInput');
+    const photoPreview = document.getElementById('photoPreview');
+    const savePhotoBtn = document.getElementById('savePhotoBtn');
+    const profilePic = document.querySelector('.profile-pic');
+
+    uploadPhotoBtn.addEventListener('click', () => {
+      document.getElementById('uploadPhotoForm').reset();
+      photoPreview.classList.add('d-none');
+      photoPreview.src = '';
+      uploadPhotoModal.show();
+    });
+
+    photoInput.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          photoPreview.src = e.target.result;
+          photoPreview.classList.remove('d-none');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        photoPreview.classList.add('d-none');
+      }
+    });
+
+    savePhotoBtn.addEventListener('click', () => {
+      const file = photoInput.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        profilePic.innerHTML = `<img src="${e.target.result}" alt="Profile Photo" style="width:130px; height:130px; object-fit:cover; border-radius:50%;">`;
+        const simulatedPath = `../assets/${file.name}`;
+        console.log(`✅ Image would be saved to: ${simulatedPath}`);
+      };
+      reader.readAsDataURL(file);
+
+      uploadPhotoModal.hide();
+    });
+    
+    // === RENDER PROFILE DATA TO UI (v1.3.9, PH Timezone Safe) ===
+    function renderProfile() {
+
+      // ---- Profile Page Section ----
+      document.getElementById("profileName").textContent = userProfile.name;
+      document.getElementById("profileEmail").textContent = userProfile.email;
+      document.getElementById("profilePhone").textContent = userProfile.phone;
+      document.getElementById("profileRole").textContent = userProfile.role;
+      document.getElementById("profilePosition").textContent = userProfile.position;
+
+      // Birthday: convert ISO YYYY-MM-DD → readable PH format
+      const phDate = new Date(`${userProfile.birthday}T00:00:00+08:00`);
+      const readableBirthday = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      }).format(phDate);
+
+      document.getElementById("profileBirthday").textContent = readableBirthday;
+
+      // ---- Header Dropdown Name ----
+      document.getElementById("headerProfileName").textContent = userProfile.name;
+    }
+    loadUserProfileFromAPI();
+
+
+  </script>
+</body>
+</html>
